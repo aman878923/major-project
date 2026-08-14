@@ -5,6 +5,7 @@ const User = require("../models/user.js");
 const Review = require("../models/review");
 const ExpressError = require("../utils/ExpressError");
 const { listingSchema } = require("../schema.js");
+const { cloudinary } = require("../cloudConfig.js");
 
 
 const listingsController = {
@@ -36,12 +37,12 @@ const listingsController = {
 
   // Create - Create a new listing
   create: async (req, res) => {
-    console.log(req.file);
-    let url = req.file.path;
-    let filename = req.file.filename;
-    console.log(req.body);
     const listingNew = new Listing(req.body);
-    listingNew.image = { url, filename };
+    if (req.file) {
+      let url = req.file.path;
+      let filename = req.file.filename;
+      listingNew.image = { url, filename };
+    }
 
     listingNew.owner = req.user._id;
     await listingNew.save();
@@ -58,11 +59,11 @@ const listingsController = {
       req.flash("error", "listing does not exist");
       return res.redirect("/listings");
     }
-    let originalImgUrl = listing.image.url;
-    let modifiedImgUrl = originalImgUrl.replace(
+    let originalImgUrl = listing.image ? listing.image.url : "";
+    let modifiedImgUrl = originalImgUrl ? originalImgUrl.replace(
       "/upload",
       "/upload/ar_1:1,c_auto,g_auto,w_200/r_50:50:50:50"
-    );
+    ) : "";
     res.render("listings/update.ejs", { listing, modifiedImgUrl });
   },
 
@@ -71,15 +72,28 @@ const listingsController = {
     let { id } = req.params;
     let updateListing = req.body;
 
-    let listingNew = await Listing.findByIdAndUpdate(id, updateListing, {
-      new: true,
-    });
+    let listing = await Listing.findById(id);
+    if (!listing) {
+      req.flash("error", "listing does not exist");
+      return res.redirect("/listings");
+    }
+
     if (typeof req.file != "undefined") {
+      // Remove old image from Cloudinary if it exists
+      if (listing.image && listing.image.filename) {
+        try {
+          await cloudinary.uploader.destroy(listing.image.filename);
+        } catch (err) {
+          console.error("Cloudinary old image deletion error:", err);
+        }
+      }
       let url = req.file.path;
       let filename = req.file.filename;
-      listingNew.image = { url, filename };
-      await listingNew.save();
+      listing.image = { url, filename };
     }
+
+    Object.assign(listing, updateListing);
+    await listing.save();
 
     req.flash("success", "listing updated");
     res.redirect(`/listings/${id}`);
@@ -110,8 +124,23 @@ const listingsController = {
   delete: async (req, res) => {
     let { id } = req.params;
     let delListing = await Listing.findByIdAndDelete(id);
-    req.flash("success", "listing deleted");
-    await Review.deleteMany({ _id: { $in: delListing.reviews } });
+    if (delListing) {
+      // Remove image from Cloudinary
+      if (delListing.image && delListing.image.filename) {
+        try {
+          await cloudinary.uploader.destroy(delListing.image.filename);
+        } catch (err) {
+          console.error("Cloudinary image deletion error:", err);
+        }
+      }
+      // Remove associated reviews
+      if (delListing.reviews && delListing.reviews.length > 0) {
+        await Review.deleteMany({ _id: { $in: delListing.reviews } });
+      }
+      req.flash("success", "listing deleted");
+    } else {
+      req.flash("error", "listing not found");
+    }
     res.redirect("/listings");
   },
   

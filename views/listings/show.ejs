@@ -9,7 +9,7 @@
         <div class="header-meta">
           <span class="owner-badge">
             <i class="bi bi-person-circle"></i>
-            Hosted by <%= owner.username %>
+            Hosted by <%= owner ? owner.username : "Host" %>
           </span>
           <span class="location-badge">
             <i class="bi bi-geo-alt"></i>
@@ -156,8 +156,22 @@
         <!-- Map Section -->
         <div class="col-lg-4">
           <div class="map-card">
-            <h3>Location</h3>
-            <div id="map"></div>
+            <div class="map-card-header">
+              <h3 class="mb-1"><i class="bi bi-geo-alt-fill text-danger me-2"></i>Where you'll be</h3>
+              <p class="text-muted small mb-3"><%= listing.location %>, <%= listing.country %></p>
+            </div>
+            <div class="map-wrapper position-relative">
+              <div id="map-loading" class="map-loading-overlay">
+                <div class="spinner-border text-danger spinner-border-sm" role="status"></div>
+                <span class="ms-2 small text-muted">Pinning location...</span>
+              </div>
+              <div id="map"></div>
+            </div>
+            <div class="map-footer mt-3 d-flex justify-content-between align-items-center">
+              <small class="text-muted">
+                <i class="bi bi-shield-check text-success me-1"></i> Exact location provided after booking
+              </small>
+            </div>
           </div>
         </div>
       </div>
@@ -222,7 +236,7 @@
   .amount {
     font-size: 1.5rem;
     font-weight: bold;
-    color: #2563eb;
+    color: #fe424d;
   }
 
   .per-night {
@@ -243,13 +257,20 @@
   }
 
   .btn-edit {
-    background: #2563eb;
+    background: #fe424d;
+    color: white;
+    border: none;
+  }
+
+  .btn-edit:hover {
+    background: #e0313c;
     color: white;
   }
 
   .btn-delete {
     background: #dc2626;
     color: white;
+    border: none;
   }
 
   .btn:hover {
@@ -296,12 +317,79 @@
     box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
     position: sticky;
     top: 2rem;
+    border: 1px solid #f0f0f0;
+  }
+
+  .map-wrapper {
+    position: relative;
+    border-radius: 1rem;
+    overflow: hidden;
+  }
+
+  .map-loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.85);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.3s ease;
   }
 
   #map {
-    height: 400px;
+    height: 380px;
+    width: 100%;
     border-radius: 1rem;
-    margin-top: 1rem;
+  }
+
+  /* Custom Leaflet Map Pin & Popup */
+  .custom-map-pin {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    background: #fe424d;
+    color: white;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    box-shadow: 0 4px 10px rgba(254, 66, 77, 0.4);
+    border: 2px solid white;
+  }
+
+  .custom-map-pin i {
+    transform: rotate(45deg);
+    font-size: 1.1rem;
+  }
+
+  .custom-popup .leaflet-popup-content-wrapper {
+    border-radius: 1rem;
+    padding: 0.4rem;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+  }
+
+  .custom-popup .leaflet-popup-content {
+    margin: 0.5rem;
+    font-family: inherit;
+  }
+
+  .popup-card {
+    min-width: 180px;
+  }
+
+  .popup-card h6 {
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+    color: #1f2937;
+  }
+
+  .popup-price {
+    color: #fe424d;
+    font-weight: 700;
   }
 
   @media (max-width: 768px) {
@@ -323,58 +411,126 @@
     }
   }
 </style>
-<script>
-  // Your existing map script here
-  document.addEventListener("DOMContentLoaded", function () {
-    // Initialize the map
-    var map = L.map("map").setView([51.505, -0.09], 13); // Default location (London)
 
-    // Load OpenStreetMap tiles
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const listingLocation = <%- JSON.stringify(listing.location || '') %>;
+    const listingCountry = <%- JSON.stringify(listing.country || '') %>;
+    const listingTitle = <%- JSON.stringify(listing.title || '') %>;
+    const listingPrice = <%- JSON.stringify(listing.price ? listing.price.toLocaleString('en-IN') : '') %>;
+
+    // Fallback default coordinates (India center or World center)
+    const defaultCoords = [20.5937, 78.9629];
+    const map = L.map("map", {
+      zoomControl: true,
+      scrollWheelZoom: false,
+    }).setView(defaultCoords, 5);
+
+    // Add high-res OpenStreetMap tiles
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
-      attribution: "© OpenStreetMap contributors",
+      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors',
     }).addTo(map);
 
-    // Marker for the searched location
-    var marker;
+    // Invalidate size to ensure clean tile rendering
+    setTimeout(() => {
+      map.invalidateSize();
+    }, 250);
 
-    // Replace this value with dynamic data from your server-side template engine
-    var location = "<%= listing.title %>"; // Example: "New York"
+    const loadingOverlay = document.getElementById("map-loading");
+    const hideLoading = () => {
+      if (loadingOverlay) {
+        loadingOverlay.style.opacity = "0";
+        setTimeout(() => {
+          loadingOverlay.style.display = "none";
+        }, 300);
+      }
+    };
 
-    if (location) {
-      // Fetch data from Nominatim API
-      var url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-        location
-      )}`;
+    // Custom branded pin icon
+    const customPinIcon = L.divIcon({
+      className: "custom-pin-wrapper",
+      html: `<div class="custom-map-pin"><i class="bi bi-house-door-fill"></i></div>`,
+      iconSize: [40, 40],
+      iconAnchor: [20, 40],
+      popupAnchor: [0, -35],
+    });
 
-      fetch(url)
-        .then((response) => response.json())
-        .then((data) => {
-          if (data.length > 0) {
-            var lat = parseFloat(data[0].lat);
-            var lon = parseFloat(data[0].lon);
-            var displayName = data[0].display_name;
+    const renderLocationOnMap = (lat, lon, displayName, zoomLevel = 13) => {
+      map.setView([lat, lon], zoomLevel);
 
-            // Update map view and add marker
-            map.setView([lat, lon], 13);
+      // Neighborhood radius circle
+      L.circle([lat, lon], {
+        color: "#fe424d",
+        fillColor: "#fe424d",
+        fillOpacity: 0.12,
+        radius: 1200,
+        weight: 1.5,
+      }).addTo(map);
 
-            if (marker) {
-              map.removeLayer(marker); // Remove the previous marker
-            }
+      // Custom marker
+      const marker = L.marker([lat, lon], { icon: customPinIcon }).addTo(map);
 
-            marker = L.marker([lat, lon]).addTo(map);
-            marker.bindPopup(`<b>${displayName}</b>`).openPopup();
-          } else {
-            alert("Location not found.");
+      const popupContent = `
+        <div class="popup-card">
+          <h6>${listingTitle}</h6>
+          <p class="mb-1 text-muted small"><i class="bi bi-geo-alt me-1"></i>${listingLocation}, ${listingCountry}</p>
+          <p class="mb-0 popup-price">₹${listingPrice} <span class="text-muted fw-normal small">/ night</span></p>
+        </div>
+      `;
+
+      marker.bindPopup(popupContent, { className: "custom-popup" }).openPopup();
+      hideLoading();
+    };
+
+    // Geocoding Fallback Chain
+    const queries = [];
+    if (listingLocation && listingCountry) {
+      queries.push(`${listingLocation}, ${listingCountry}`);
+    }
+    if (listingLocation) {
+      queries.push(listingLocation);
+    }
+    if (listingCountry) {
+      queries.push(listingCountry);
+    }
+
+    const tryGeocode = async (index) => {
+      if (index >= queries.length) {
+        // All queries exhausted, stay at default view
+        hideLoading();
+        return;
+      }
+
+      const query = queries[index];
+      const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`;
+
+      try {
+        const res = await fetch(url, {
+          headers: {
+            "Accept": "application/json",
           }
-        })
-        .catch((error) => {
-          console.error("Error fetching location:", error);
-          alert("Error fetching location. Please try again.");
         });
+        const data = await res.json();
+
+        if (data && data.length > 0) {
+          const lat = parseFloat(data[0].lat);
+          const lon = parseFloat(data[0].lon);
+          const displayName = data[0].display_name;
+          renderLocationOnMap(lat, lon, displayName, index === 2 ? 6 : 13);
+        } else {
+          tryGeocode(index + 1);
+        }
+      } catch (err) {
+        console.warn("Geocoding lookup failed for query:", query, err);
+        tryGeocode(index + 1);
+      }
+    };
+
+    if (queries.length > 0) {
+      tryGeocode(0);
     } else {
-      console.error("No location provided.");
-      alert("No location provided to display on the map.");
+      hideLoading();
     }
   });
 </script>

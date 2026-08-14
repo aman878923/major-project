@@ -10,91 +10,126 @@ const express = require("express");
 const app = express();
 const port = 8000;
 const path = require("path");
-//npm i ejs-mate
 const ejsMate = require("ejs-mate");
-//npm install uuid
-
 const morgan = require("morgan");
 const flash = require("connect-flash");
 const passport = require("passport");
 const localStrategy = require("passport-local");
 const User = require("./models/user.js");
-const { v4: uuidv4 } = require("uuid");
-//npm install method-override
 const methodOverride = require("method-override");
 const ExpressError = require("./utils/ExpressError.js");
+const helmet = require("helmet");
+const mongoSanitize = require("express-mongo-sanitize");
 
 const listingsRouter = require("./routes/listings.js");
 const reviewsRouter = require("./routes/review.js");
 const userRouter = require("./routes/user.js");
-//connecting mongoose
-//sudo systemctl start mongod
-// getting-started.js
+
 const mongoose = require("mongoose");
 const session = require("express-session");
-const MongoStore = require('connect-mongo');
-const multer = require("multer");
-const URL = process.env.ATLASPASSWORD;
+const MongoStore = require("connect-mongo");
+
+const dbUrl = process.env.ATLASPASSWORD || "mongodb://127.0.0.1:27017/wanderlust";
+const sessionSecret = process.env.SECRET || "thisshouldbeabettersecret";
+
 main()
-  .then((res) => console.log("mongoose connected"))
-  .catch((err) => console.log(err));
+  .then(() => console.log("Mongoose connected successfully"))
+  .catch((err) => console.log("Mongoose connection error:", err));
 
 async function main() {
-  await mongoose.connect(URL/* "mongodb://127.0.0.1:27017/wanderlust" */);
-
-  // use `await mongoose.connect('mongodb://user:password@127.0.0.1:27017/test');` if your database has auth enabled
+  await mongoose.connect(dbUrl);
 }
 
+// Security: Sanitization against NoSQL injection
 app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
+app.use(mongoSanitize());
+
+// Security: Helmet HTTP Headers & Content Security Policy (CSP)
+const scriptSrcUrls = [
+  "https://cdn.jsdelivr.net",
+  "https://unpkg.com",
+  "https://cdnjs.cloudflare.com",
+];
+const styleSrcUrls = [
+  "https://cdn.jsdelivr.net",
+  "https://fonts.googleapis.com",
+  "https://cdnjs.cloudflare.com",
+  "https://unpkg.com",
+];
+const connectSrcUrls = [
+  "https://nominatim.openstreetmap.org",
+  "https://*.tile.openstreetmap.org",
+];
+const fontSrcUrls = [
+  "https://fonts.gstatic.com",
+  "https://cdnjs.cloudflare.com",
+  "https://cdn.jsdelivr.net",
+];
+const imgSrcUrls = [
+  "https://res.cloudinary.com",
+  "https://images.unsplash.com",
+  "https://*.tile.openstreetmap.org",
+  "https://unpkg.com",
+];
+
+app.use(
+  helmet.contentSecurityPolicy({
+    directives: {
+      defaultSrc: [],
+      connectSrc: ["'self'", ...connectSrcUrls],
+      scriptSrc: ["'unsafe-inline'", "'self'", ...scriptSrcUrls],
+      styleSrc: ["'self'", "'unsafe-inline'", ...styleSrcUrls],
+      workerSrc: ["'self'", "blob:"],
+      objectSrc: [],
+      imgSrc: ["'self'", "blob:", "data:", ...imgSrcUrls],
+      fontSrc: ["'self'", ...fontSrcUrls],
+    },
+  })
+);
 
 app.use(methodOverride("_method"));
-app.set("view engine ", "ejs");
+app.set("view engine", "ejs");
 app.engine("ejs", ejsMate);
 app.set("views", path.join(__dirname, "views"));
 app.use(express.static(path.join(__dirname, "public")));
+
 const store = MongoStore.create({
-  mongoUrl: URL,
+  mongoUrl: dbUrl,
   crypto: {
-    secret:process.env.SECRET
+    secret: sessionSecret,
   },
-  touchAfter:24*3600,
-})
-store.on("error",(err) => {
-  console.log("error in mongo session");
-})
-// Configuration options for the session middleware
+  touchAfter: 24 * 3600,
+});
+
+store.on("error", (err) => {
+  console.log("Error in Mongo session store:", err);
+});
+
 const cookieOptions = {
   store,
-  secret: process.env.SECRET, // Secret key used to sign the session ID cookie
-  resave: false, // Don't save session if unmodified
-  saveUninitialized: true, // Save uninitialized sessions
+  secret: sessionSecret,
+  resave: false,
+  saveUninitialized: true,
   cookie: {
-    expires: Date.now() + 7 * 24 * 60 * 60 * 1000, // Set cookie expiration to 7 days from now
-    maxAge: 7 * 24 * 60 * 60 * 1000, // Maximum age of the cookie in milliseconds (7 days)
-    httpOnly: true, // Prevents client-side JS from reading the cookie
+    expires: Date.now() + 7 * 24 * 60 * 60 * 1000,
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    httpOnly: true,
   },
 };
 
-//session middleware
+// Session & Flash middleware
 app.use(session(cookieOptions));
 app.use(flash());
-// Initialize Passport
 
+// Passport configuration
 app.use(passport.initialize());
 app.use(passport.session());
-// Configure Passport Local Strategy
-
 passport.use(new localStrategy(User.authenticate()));
-
-// Serialize user for the session
 passport.serializeUser(User.serializeUser());
-// Deserialize user from the session
 passport.deserializeUser(User.deserializeUser());
 
-// app.get("/", (req, res) => {
-//   res.send("get working");
-// });
-// Custom Morgan logging middleware configuration
+// Request logging
 app.use(
   morgan(function (tokens, req, res) {
     return [
@@ -108,35 +143,30 @@ app.use(
     ].join(" ");
   })
 );
+
+// Global view locals middleware
 app.use((req, res, next) => {
   res.locals.success = req.flash("success");
   res.locals.error = req.flash("error");
   res.locals.currUser = req.user;
   next();
 });
-app.get("/demouser", async (req, res) => {
-  let fakeUser = new User({
-    email: "abc@gmail.com",
-    username: "aman",
-  });
-  //register the user
-  let regUser = await User.register(fakeUser, /* password */ "helloworld");
-  res.send(regUser);
-});
-// Route middleware setup
-app.use("/listings", listingsRouter); // Mount the listings router at the /listings path
-app.use("/listings/:id/reviews", reviewsRouter); // Mount the reviews router for specific listings
-app.use("/", userRouter);
-//error-handling middlewares
 
+// Route middleware setup
+app.use("/listings", listingsRouter);
+app.use("/listings/:id/reviews", reviewsRouter);
+app.use("/", userRouter);
+
+// 404 & Error-handling middlewares
 app.use("*", (req, res, next) => {
-  next(new ExpressError(404, "page not found"));
+  next(new ExpressError(404, "Page Not Found"));
 });
+
 app.use((err, req, res, next) => {
-  let { statusCode = 500, message = "something went wrong" } = err;
-  res.render("error.ejs", { err });
+  let { statusCode = 500, message = "Something went wrong" } = err;
+  res.status(statusCode).render("error.ejs", { err });
 });
 
 app.listen(port, () => {
-  console.log(`your port is started at ${port} `);
+  console.log(`Server started on http://localhost:${port}`);
 });
