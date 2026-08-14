@@ -1,254 +1,383 @@
 <% layout("/layouts/boilerplate") %>
 
-<!-- Hero Section -->
-<section class="hero">
-  <div class="container">
-    <div class="hero-content text-center">
-      <h1 class="hero-title">Explore Extraordinary Places</h1>
-      <p class="hero-subtitle">
-        Discover unique stays and experiences around the world
-      </p>
+<!-- Category Filter Carousel & Tax Switch Bar -->
+<section class="filter-section sticky-top-filters py-3">
+  <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <!-- Category Items -->
+    <div class="category-carousel-wrapper">
+      <div class="category-carousel" id="categoryCarousel">
+        <button class="category-btn active" data-category="all">
+          <i class="fa-solid fa-fire"></i>
+          <span>Trending</span>
+        </button>
+        <button class="category-btn" data-category="beach">
+          <i class="fa-solid fa-umbrella-beach"></i>
+          <span>Beachfront</span>
+        </button>
+        <button class="category-btn" data-category="mountain">
+          <i class="fa-solid fa-mountain-sun"></i>
+          <span>Mountains</span>
+        </button>
+        <button class="category-btn" data-category="pools">
+          <i class="fa-solid fa-person-swimming"></i>
+          <span>Amazing Pools</span>
+        </button>
+        <button class="category-btn" data-category="farms">
+          <i class="fa-solid fa-cow"></i>
+          <span>Farms</span>
+        </button>
+        <button class="category-btn" data-category="camping">
+          <i class="fa-solid fa-campground"></i>
+          <span>Camping</span>
+        </button>
+        <button class="category-btn" data-category="arctic">
+          <i class="fa-regular fa-snowflake"></i>
+          <span>Arctic</span>
+        </button>
+        <button class="category-btn" data-category="castles">
+          <i class="fa-brands fa-fort-awesome"></i>
+          <span>Castles</span>
+        </button>
+        <button class="category-btn" data-category="iconic">
+          <i class="fa-solid fa-city"></i>
+          <span>Iconic Cities</span>
+        </button>
+        <button class="category-btn" data-category="boats">
+          <i class="fa-solid fa-ship"></i>
+          <span>Houseboats</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tax Toggle Switch -->
+    <div class="tax-toggle-box">
+      <div class="form-check form-switch m-0 d-flex align-items-center gap-2">
+        <input class="form-check-input tax-switch" type="checkbox" id="taxSwitch" />
+        <label class="form-check-label tax-label" for="taxSwitch">
+          Display total before taxes
+        </label>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- Category Filters -->
-<section class="categories">
+<!-- Listings Grid Section -->
+<section class="listings-section py-4">
   <div class="container">
-    <div class="category-slider">
-      <div class="category-item active">
-        <i class="fas fa-fire"></i>
-        <span>Trending</span>
-      </div>
-      <div class="category-item">
-        <i class="fas fa-swimming-pool"></i>
-        <span>Pools</span>
-      </div>
-      <div class="category-item">
-        <i class="fas fa-mountain"></i>
-        <span>Mountains</span>
-      </div>
-      <div class="category-item">
-        <i class="fas fa-umbrella-beach"></i>
-        <span>Beach</span>
-      </div>
-      <div class="category-item">
-        <i class="fas fa-campground"></i>
-        <span>Camping</span>
-      </div>
-      <div class="category-item">
-        <i class="fas fa-snowflake"></i>
-        <span>Arctic</span>
-      </div>
-      <div class="category-item">
-        <i class="fas fa-tree"></i>
-        <span>Forest</span>
-      </div>
-    </div>
-
-    <div class="price-toggle">
-      <div class="form-check form-switch">
-        <input class="form-check-input" type="checkbox" id="taxToggle" />
-        <label class="form-check-label" for="taxToggle"
-          >Show prices with tax</label
-        >
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Listings Grid -->
-<section class="listings">
-  <div class="container">
-    <div class="row g-4">
+    <% if (allListing && allListing.length > 0) { %>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 g-4" id="listingsGrid">
       <% for (let listing of allListing) { %>
-      <div class="col-12 col-md-6 col-lg-4">
-        <div class="listing-card">
-          <div class="listing-image">
-            <img src="<%= listing.image.url %>" alt="<%= listing.title %>" />
-            <div class="listing-tag">Featured</div>
-          </div>
-          <div class="listing-content">
-            <h3 class="listing-title"><%= listing.title %></h3>
-            <div class="listing-meta">
-              <span class="location"
-                ><i class="fas fa-map-marker-alt"></i> <%= listing.location
-                %></span
-              >
-              <span class="price" data-original-price="<%= listing.price %>">
-                ₹<%= listing.price.toLocaleString("en-IN") %>
-              </span>
+      <div class="col listing-item">
+        <a href="/listings/<%= listing._id %>" class="card-listing-link">
+          <div class="property-card">
+            <!-- Property Thumbnail -->
+            <div class="property-img-wrapper">
+              <img
+                src="<%= listing.image && listing.image.url ? listing.image.url : 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6' %>"
+                alt="<%= listing.title %>"
+                class="property-img"
+                loading="lazy"
+              />
+              <button class="wishlist-btn" aria-label="Save to favorites" onclick="event.preventDefault(); this.classList.toggle('active');">
+                <i class="fa-solid fa-heart"></i>
+              </button>
+              <div class="property-badge">
+                <i class="bi bi-star-fill text-warning"></i>
+                <span>4.85</span>
+              </div>
             </div>
-            <a href="/listings/<%= listing._id %>" class="btn-view"
-              >View Details</a
-            >
+
+            <!-- Property Meta -->
+            <div class="property-info">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <h5 class="property-title text-truncate" title="<%= listing.title %>">
+                  <%= listing.title %>
+                </h5>
+              </div>
+
+              <p class="property-location text-muted small mb-2">
+                <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                <%= listing.location %>, <%= listing.country %>
+              </p>
+
+              <!-- Price Tag with Tax Toggle Dynamic Display -->
+              <div class="property-price-box">
+                <span class="price-amount base-price" data-raw-price="<%= listing.price %>">
+                  ₹<%= listing.price ? listing.price.toLocaleString("en-IN") : '0' %>
+                </span>
+                <span class="price-tax-text d-none text-muted small ms-1">+18% GST</span>
+                <span class="price-unit text-muted small"> / night</span>
+              </div>
+            </div>
           </div>
-        </div>
+        </a>
       </div>
       <% } %>
     </div>
+    <% } else { %>
+    <!-- Empty State -->
+    <div class="empty-state-box text-center py-5">
+      <div class="empty-icon-wrapper mb-3">
+        <i class="bi bi-compass fs-1 text-muted"></i>
+      </div>
+      <h3 class="fw-bold">No properties found</h3>
+      <p class="text-muted">Try adjusting your search terms or filters to discover amazing getaways.</p>
+      <a href="/listings" class="btn btn-brand-primary mt-2">
+        <i class="bi bi-arrow-clockwise me-1"></i> Reset Search
+      </a>
+    </div>
+    <% } %>
   </div>
 </section>
 
 <style>
-  .hero {
-    background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);
-    padding: 120px 0 80px;
-    margin-bottom: 60px;
-    border-radius: 0 0 40px 40px;
+  /* Sticky Category Bar */
+  .sticky-top-filters {
+    background: var(--bg-app);
+    border-bottom: 1px solid var(--border-color);
+    position: sticky;
+    top: var(--nav-height);
+    z-index: 99;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
   }
 
-  .hero-content {
-    color: white;
+  .category-carousel-wrapper {
+    flex: 1;
+    overflow: hidden;
+    min-width: 280px;
   }
 
-  .hero-title {
-    font-size: 3.5rem;
-    font-weight: 800;
-    margin-bottom: 1rem;
-  }
-
-  .hero-subtitle {
-    font-size: 1.2rem;
-    opacity: 0.9;
-  }
-
-  .categories {
-    margin-bottom: 60px;
-  }
-
-  .category-slider {
+  .category-carousel {
     display: flex;
-    gap: 20px;
+    gap: 1.5rem;
     overflow-x: auto;
-    padding: 20px 0;
     scrollbar-width: none;
+    padding: 0.25rem 0;
   }
 
-  .category-slider::-webkit-scrollbar {
+  .category-carousel::-webkit-scrollbar {
     display: none;
   }
 
-  .category-item {
+  .category-btn {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
-    padding: 15px 25px;
-    background: white;
-    border-radius: 16px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    gap: 0.4rem;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
     cursor: pointer;
-    transition: all 0.3s ease;
+    white-space: nowrap;
+    padding: 0.5rem 0.25rem;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s ease;
   }
 
-  .category-item:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+  .category-btn i {
+    font-size: 1.25rem;
+    transition: transform 0.2s ease;
   }
 
-  .category-item.active {
-    background: #3b82f6;
-    color: white;
+  .category-btn:hover {
+    color: var(--text-main);
+    border-bottom-color: var(--text-muted);
   }
 
-  .category-item i {
-    font-size: 1.5rem;
+  .category-btn:hover i {
+    transform: translateY(-2px);
   }
 
-  .listing-card {
-    background: white;
-    border-radius: 20px;
+  .category-btn.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+  }
+
+  /* Tax Toggle Box */
+  .tax-toggle-box {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 0.6rem 1rem;
+    background: var(--surface-card);
+    box-shadow: var(--shadow-xs);
+    white-space: nowrap;
+  }
+
+  .tax-switch {
+    cursor: pointer;
+    width: 2.2em !important;
+    height: 1.2em !important;
+  }
+
+  .tax-switch:checked {
+    background-color: var(--primary) !important;
+    border-color: var(--primary) !important;
+  }
+
+  .tax-label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-main);
+    cursor: pointer;
+  }
+
+  /* Property Card */
+  .card-listing-link {
+    text-decoration: none !important;
+    color: inherit !important;
+    display: block;
+  }
+
+  .property-card {
+    background: var(--surface-card);
+    border-radius: var(--radius-lg);
     overflow: hidden;
-    box-shadow: 0 2px 20px rgba(0, 0, 0, 0.08);
-    transition: all 0.3s ease;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
   }
 
-  .listing-card:hover {
-    transform: translateY(-10px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  .property-card:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--shadow-card-hover);
   }
 
-  .listing-image {
+  .property-img-wrapper {
     position: relative;
-    padding-top: 66%;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: #e2e8f0;
   }
 
-  .listing-image img {
-    position: absolute;
-    top: 0;
-    left: 0;
+  .property-img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: transform 0.5s ease;
   }
 
-  .listing-tag {
+  .property-card:hover .property-img {
+    transform: scale(1.05);
+  }
+
+  .wishlist-btn {
     position: absolute;
-    top: 20px;
-    right: 20px;
-    background: rgba(59, 130, 246, 0.9);
+    top: 14px;
+    right: 14px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(4px);
+    border: none;
     color: white;
-    padding: 6px 12px;
-    border-radius: 30px;
-    font-size: 0.875rem;
-  }
-
-  .listing-content {
-    padding: 25px;
-  }
-
-  .listing-title {
-    font-size: 1.25rem;
-    font-weight: 600;
-    margin-bottom: 15px;
-  }
-
-  .listing-meta {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
+    justify-content: center;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    z-index: 2;
   }
 
-  .location {
-    color: #666;
-    font-size: 0.875rem;
+  .wishlist-btn:hover {
+    transform: scale(1.15);
+    background: rgba(0, 0, 0, 0.6);
   }
 
-  .price {
-    font-weight: 600;
-    color: #3b82f6;
-    font-size: 1.25rem;
+  .wishlist-btn.active {
+    color: #fe424d;
+    background: white;
   }
 
-  .btn-view {
-    display: block;
-    text-align: center;
-    background: #3b82f6;
+  .property-badge {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    background: rgba(15, 23, 42, 0.75);
+    backdrop-filter: blur(6px);
     color: white;
-    padding: 12px;
-    border-radius: 12px;
-    text-decoration: none;
-    transition: all 0.3s ease;
+    padding: 0.25rem 0.65rem;
+    border-radius: var(--radius-full);
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
   }
 
-  .btn-view:hover {
-    background: #2563eb;
-    color: white;
+  .property-info {
+    padding: 1.15rem;
   }
 
-  @media (max-width: 768px) {
-    .hero-title {
-      font-size: 2.5rem;
-    }
+  .property-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 0.25rem;
+  }
 
-    .category-item {
-      padding: 12px 20px;
-    }
+  .property-location {
+    font-size: 0.88rem;
+  }
 
-    .listing-content {
-      padding: 20px;
-    }
+  .price-amount {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .empty-state-box {
+    background: var(--surface-card);
+    border-radius: var(--radius-xl);
+    border: 1px dashed var(--border-color);
+    padding: 4rem 2rem;
+    margin: 2rem 0;
   }
 </style>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    // 1. Tax Toggle Functionality
+    const taxSwitch = document.getElementById("taxSwitch");
+    const priceElements = document.querySelectorAll(".base-price");
+    const taxTexts = document.querySelectorAll(".price-tax-text");
+
+    if (taxSwitch) {
+      taxSwitch.addEventListener("change", () => {
+        const isTaxEnabled = taxSwitch.checked;
+
+        priceElements.forEach((el) => {
+          const rawPrice = parseFloat(el.dataset.rawPrice || 0);
+          if (isTaxEnabled) {
+            const totalPrice = Math.round(rawPrice * 1.18);
+            el.textContent = "₹" + totalPrice.toLocaleString("en-IN");
+          } else {
+            el.textContent = "₹" + rawPrice.toLocaleString("en-IN");
+          }
+        });
+
+        taxTexts.forEach((el) => {
+          if (isTaxEnabled) {
+            el.classList.remove("d-none");
+          } else {
+            el.classList.add("d-none");
+          }
+        });
+      });
+    }
+
+    // 2. Category Carousel Filter Click Animation
+    const categoryBtns = document.querySelectorAll(".category-btn");
+    categoryBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        categoryBtns.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+      });
+    });
+  });
+</script>

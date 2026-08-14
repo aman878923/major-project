@@ -200,15 +200,18 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.5rem 1rem;
-    background: #f8f9fa;
+    background: var(--surface-hover);
+    border: 1px solid var(--border-color);
     border-radius: 50px;
     font-size: 0.9rem;
+    color: var(--text-main);
   }
 
   .gallery-wrapper {
-    border-radius: 1.5rem;
+    border-radius: var(--radius-xl);
     overflow: hidden;
     margin-bottom: 2rem;
+    box-shadow: var(--shadow-md);
   }
 
   .main-image {
@@ -218,29 +221,32 @@
   }
 
   .detail-card {
-    background: white;
-    border-radius: 1.5rem;
-    padding: 2rem;
+    background: var(--surface-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    padding: 2.25rem;
     margin-bottom: 2rem;
-    box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
+    box-shadow: var(--shadow-sm);
   }
 
   .price-tag {
     margin: 1.5rem 0;
-    padding: 1rem;
-    background: #f8f9fa;
-    border-radius: 1rem;
+    padding: 1rem 1.5rem;
+    background: var(--surface-hover);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
     display: inline-block;
   }
 
   .amount {
-    font-size: 1.5rem;
-    font-weight: bold;
-    color: #fe424d;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--primary);
   }
 
   .per-night {
-    color: #6b7280;
+    color: var(--text-muted);
+    font-weight: 500;
   }
 
   .action-buttons {
@@ -249,75 +255,80 @@
     margin-top: 1.5rem;
   }
 
-  .btn {
-    padding: 0.75rem 1.5rem;
-    border-radius: 0.75rem;
-    font-weight: 500;
-    transition: all 0.3s ease;
-  }
-
-  .btn-edit {
-    background: #fe424d;
+  .btn-submit {
+    background: var(--primary);
     color: white;
+    font-weight: 600;
+    padding: 0.75rem 1.75rem;
+    border-radius: var(--radius-md);
     border: none;
+    transition: all 0.25s ease;
   }
 
-  .btn-edit:hover {
-    background: #e0313c;
+  .btn-submit:hover {
+    background: var(--primary-hover);
     color: white;
-  }
-
-  .btn-delete {
-    background: #dc2626;
-    color: white;
-    border: none;
-  }
-
-  .btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+  }
+
+  .btn-delete-review {
+    background: #fee2e2;
+    color: #dc2626;
+    border: none;
+    padding: 0.35rem 0.85rem;
+    border-radius: var(--radius-full);
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+  }
+
+  .btn-delete-review:hover {
+    background: #fca5a5;
+    color: #991b1b;
   }
 
   .review-form {
-    background: #f8f9fa;
-    padding: 1.5rem;
-    border-radius: 1rem;
+    background: var(--surface-hover);
+    border: 1px solid var(--border-color);
+    padding: 1.75rem;
+    border-radius: var(--radius-lg);
     margin-bottom: 2rem;
   }
 
   .review-card {
-    padding: 1.5rem;
-    border-bottom: 1px solid #e5e7eb;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--border-color);
   }
 
   .review-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 1rem;
+    margin-bottom: 0.75rem;
   }
 
   .reviewer-info {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    font-weight: 600;
   }
 
   .review-footer {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: 1rem;
+    margin-top: 0.75rem;
   }
 
   .map-card {
-    background: white;
-    border-radius: 1.5rem;
-    padding: 1.5rem;
-    box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
+    background: var(--surface-card);
+    border-radius: var(--radius-xl);
+    padding: 1.75rem;
+    box-shadow: var(--shadow-sm);
     position: sticky;
-    top: 2rem;
-    border: 1px solid #f0f0f0;
+    top: calc(var(--nav-height) + 1rem);
+    border: 1px solid var(--border-color);
   }
 
   .map-wrapper {

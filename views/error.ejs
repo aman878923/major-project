@@ -1,6 +1,42 @@
 <% layout("/layouts/boilerplate") %>
-<div class="row">
-  <div class="alert alert-danger col-6 offset-2" role="alert">
-   <h4><%= err.message %></h4>
+
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-6 col-md-8 text-center">
+      <div class="error-glass-card py-5 px-4">
+        <div class="error-icon-box mx-auto mb-3">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+        </div>
+        <span class="badge bg-danger-subtle text-danger fs-6 px-3 py-1 rounded-pill mb-3">
+          <%= err && err.statusCode ? 'Error ' + err.statusCode : 'Something Went Wrong' %>
+        </span>
+        <h2 class="fw-bold mb-3"><%= err && err.message ? err.message : "An unexpected error occurred." %></h2>
+        <p class="text-muted mb-4">We couldn't find the page or resource you were looking for. Please check the URL or return to explore available listings.</p>
+        <a href="/listings" class="btn btn-brand-primary px-4 py-2">
+          <i class="bi bi-house-door-fill me-1"></i> Back to Homepage
+        </a>
+      </div>
+    </div>
   </div>
 </div>
+
+<style>
+  .error-glass-card {
+    background: var(--surface-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .error-icon-box {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #fef2f2;
+    color: #ef4444;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+  }
+</style>

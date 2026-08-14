@@ -1,16 +1,29 @@
-document.addEventListener('DOMContentLoaded', () => {
-    const themeToggle = document.getElementById('themeToggle');
-    
-    // Check for saved theme preference or default to 'light'
-    const currentTheme = localStorage.getItem('theme') || 'light';
-    document.documentElement.setAttribute('data-theme', currentTheme);
-    
-    themeToggle.addEventListener('click', () => {
-      const currentTheme = document.documentElement.getAttribute('data-theme');
-      const newTheme = currentTheme === 'light' ? 'dark' : 'light';
-      
-      document.documentElement.setAttribute('data-theme', newTheme);
-      localStorage.setItem('theme', newTheme);
+document.addEventListener("DOMContentLoaded", () => {
+  const themeToggle = document.getElementById("themeToggle");
+  const currentTheme = localStorage.getItem("theme") || "light";
+
+  const updateThemeIcon = (theme) => {
+    if (!themeToggle) return;
+    if (theme === "dark") {
+      themeToggle.innerHTML = '<i class="bi bi-sun-fill text-warning"></i>';
+      themeToggle.setAttribute("title", "Switch to light mode");
+    } else {
+      themeToggle.innerHTML = '<i class="bi bi-moon-stars-fill"></i>';
+      themeToggle.setAttribute("title", "Switch to dark mode");
+    }
+  };
+
+  document.documentElement.setAttribute("data-theme", currentTheme);
+  updateThemeIcon(currentTheme);
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+      const activeTheme = document.documentElement.getAttribute("data-theme");
+      const nextTheme = activeTheme === "light" ? "dark" : "light";
+
+      document.documentElement.setAttribute("data-theme", nextTheme);
+      localStorage.setItem("theme", nextTheme);
+      updateThemeIcon(nextTheme);
     });
-  });
-  
+  }
+});

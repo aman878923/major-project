@@ -1,110 +1,192 @@
 <% layout("/layouts/boilerplate") %>
-<div class="container mt-5">
+
+<div class="container py-5">
   <div class="row justify-content-center">
-    <div class="col-md-8">
-      <div class="card shadow-lg border-0 rounded-lg">
-        <div class="card-body p-5">
-          <h1 class="text-center mb-4 text-primary fw-bold">Create New Listing</h1>
-          <form
-            action="/listings"
-            method="post"
-            novalidate
-            class="needs-validation"
-            enctype="multipart/form-data"
-          >
-            <div class="form-group mb-4">
-              <label for="title" class="form-label fw-semibold">Title</label>
+    <div class="col-lg-8 col-md-10">
+      <div class="form-glass-card">
+        <!-- Header -->
+        <div class="form-header-box text-center mb-4">
+          <div class="form-icon-pill mx-auto mb-2">
+            <i class="bi bi-house-add-fill"></i>
+          </div>
+          <h2 class="fw-bold mb-1">Host a New Home</h2>
+          <p class="text-muted small">Share your beautiful property with wanderers around the globe.</p>
+        </div>
+
+        <!-- Create Listing Form -->
+        <form
+          action="/listings"
+          method="post"
+          novalidate
+          class="needs-validation"
+          enctype="multipart/form-data"
+        >
+          <!-- Title -->
+          <div class="mb-3">
+            <label for="title" class="form-label">Property Title</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-pencil-square"></i></span>
               <input
                 type="text"
                 id="title"
                 name="title"
-                placeholder="Enter an attractive title"
-                class="form-control form-control-lg rounded-3"
+                placeholder="e.g. Serene Cliffside Villa with Ocean View"
+                class="form-control"
                 required
               />
-              <div class="valid-feedback">Looks good!</div>
             </div>
+            <div class="invalid-feedback">Please provide an attractive property title.</div>
+          </div>
 
-            <div class="form-group mb-4">
-              <label for="description" class="form-label fw-semibold">Description</label>
-              <textarea
-                id="description"
-                name="description"
-                placeholder="Describe your property in detail"
-                class="form-control form-control-lg rounded-3"
-                rows="4"
-                required
-              ></textarea>
-              <div class="invalid-feedback">Please provide a description</div>
-            </div>
+          <!-- Description -->
+          <div class="mb-3">
+            <label for="description" class="form-label">Description</label>
+            <textarea
+              id="description"
+              name="description"
+              placeholder="Tell guests about your space, amenities, ambiance, and nearby attractions..."
+              class="form-control"
+              rows="4"
+              required
+            ></textarea>
+            <div class="invalid-feedback">Please describe your place in detail.</div>
+          </div>
 
-            <div class="row mb-4">
-              <div class="col-md-4">
-                <div class="form-group">
-                  <label for="price" class="form-label fw-semibold">Price</label>
-                  <div class="input-group">
-                    <span class="input-group-text">$</span>
-                    <input
-                      id="price"
-                      name="price"
-                      placeholder="0.00"
-                      class="form-control form-control-lg"
-                      required
-                    />
-                  </div>
-                  <div class="invalid-feedback">Please enter a valid price</div>
-                </div>
-              </div>
-              <div class="col-md-8">
-                <div class="form-group">
-                  <label for="country" class="form-label fw-semibold">Country</label>
-                  <input
-                    type="text"
-                    id="country"
-                    name="country"
-                    placeholder="Enter country"
-                    class="form-control form-control-lg rounded-3"
-                    required
-                  />
-                  <div class="invalid-feedback">Please enter a country</div>
-                </div>
-              </div>
-            </div>
-
-            <div class="form-group mb-4">
-              <label for="image" class="form-label fw-semibold">Property Images</label>
+          <!-- Price & Country -->
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="price" class="form-label">Price per Night</label>
               <div class="input-group">
+                <span class="input-group-text">₹</span>
                 <input
-                  type="file"
-                  id="image"
-                  name="image"
-                  class="form-control form-control-lg rounded-3"
+                  type="number"
+                  id="price"
+                  name="price"
+                  placeholder="e.g. 4500"
+                  min="0"
+                  class="form-control"
                   required
                 />
               </div>
+              <div class="invalid-feedback">Please enter a valid price.</div>
             </div>
 
-            <div class="form-group mb-4">
-              <label for="location" class="form-label fw-semibold">Location</label>
+            <div class="col-md-6">
+              <label for="country" class="form-label">Country</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-globe-americas"></i></span>
+                <input
+                  type="text"
+                  id="country"
+                  name="country"
+                  placeholder="e.g. India"
+                  class="form-control"
+                  required
+                />
+              </div>
+              <div class="invalid-feedback">Please specify the country.</div>
+            </div>
+          </div>
+
+          <!-- Location -->
+          <div class="mb-3">
+            <label for="location" class="form-label">Location / City</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
               <input
                 type="text"
                 id="location"
                 name="location"
-                placeholder="Enter precise location"
-                class="form-control form-control-lg rounded-3"
+                placeholder="e.g. Anjuna, Goa"
+                class="form-control"
                 required
               />
-              <div class="invalid-feedback">Please enter a valid location</div>
             </div>
+            <div class="invalid-feedback">Please enter the city or location.</div>
+          </div>
 
-            <div class="d-grid gap-2">
-              <button type="submit" class="btn btn-primary btn-lg rounded-3 text-uppercase fw-bold">
-                Create Listing
-              </button>
+          <!-- Image Upload -->
+          <div class="mb-4">
+            <label for="image" class="form-label">Property Cover Photo</label>
+            <div class="upload-dropzone" id="dropzoneBox">
+              <input
+                type="file"
+                id="image"
+                name="image"
+                class="form-control"
+                accept="image/*"
+                required
+              />
+              <div class="dropzone-hint mt-2 text-muted small">
+                <i class="bi bi-cloud-arrow-up-fill fs-5 text-danger d-block mb-1"></i>
+                Upload high-resolution PNG, JPG, or WEBP photos
+              </div>
             </div>
-          </form>
-        </div>
+            <div class="invalid-feedback">Please select a cover image for your listing.</div>
+          </div>
+
+          <!-- Submit Button -->
+          <div class="d-grid mt-4">
+            <button type="submit" class="btn btn-brand-primary py-3 fs-6">
+              <i class="bi bi-check2-circle me-1"></i> Publish Listing
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
 </div>
+
+<style>
+  .form-glass-card {
+    background: var(--surface-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    padding: 2.5rem;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .form-icon-pill {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--primary-light);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+  }
+
+  .input-group-text {
+    background: var(--surface-hover);
+    border: 1.5px solid var(--border-color);
+    border-right: none;
+    color: var(--text-muted);
+    border-radius: var(--radius-md) 0 0 var(--radius-md) !important;
+  }
+
+  .input-group .form-control {
+    border-radius: 0 var(--radius-md) var(--radius-md) 0 !important;
+  }
+
+  .upload-dropzone {
+    border: 2px dashed var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 1.5rem;
+    text-align: center;
+    background: var(--surface-hover);
+    transition: all 0.25s ease;
+  }
+
+  .upload-dropzone:hover {
+    border-color: var(--primary);
+    background: var(--primary-light);
+  }
+
+  @media (max-width: 576px) {
+    .form-glass-card {
+      padding: 1.5rem;
+    }
+  }
+</style>

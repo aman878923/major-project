@@ -1,116 +1,201 @@
 <% layout("/layouts/boilerplate") %>
-<div class="container mt-5">
+
+<div class="container py-5">
   <div class="row justify-content-center">
-    <div class="col-md-8">
-      <div class="card shadow-lg border-0 rounded-lg">
-        <div class="card-body p-5">
-          <h1 class="text-center mb-4 text-primary fw-bold">Update Listing</h1>
-          <form
-            action="/listings/<%= listing._id %>?_method=PUT"
-            method="post"
-            novalidate
-            class="needs-validation"
-            enctype="multipart/form-data"
-          >
-            <div class="form-group mb-4">
-              <label for="title" class="form-label fw-semibold">Title</label>
+    <div class="col-lg-8 col-md-10">
+      <div class="form-glass-card">
+        <!-- Header -->
+        <div class="form-header-box text-center mb-4">
+          <div class="form-icon-pill mx-auto mb-2">
+            <i class="bi bi-pencil-square"></i>
+          </div>
+          <h2 class="fw-bold mb-1">Edit Listing Details</h2>
+          <p class="text-muted small">Update your property pricing, description, and photographs.</p>
+        </div>
+
+        <!-- Edit Form -->
+        <form
+          action="/listings/<%= listing._id %>?_method=PUT"
+          method="post"
+          novalidate
+          class="needs-validation"
+          enctype="multipart/form-data"
+        >
+          <!-- Title -->
+          <div class="mb-3">
+            <label for="title" class="form-label">Property Title</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-pencil-square"></i></span>
               <input
                 type="text"
                 id="title"
                 name="title"
-                placeholder="Enter title"
-                class="form-control form-control-lg bg-light"
+                class="form-control"
                 value="<%= listing.title %>"
                 required
               />
-              <div class="valid-feedback">Looks good!</div>
             </div>
+            <div class="invalid-feedback">Please provide a valid title.</div>
+          </div>
 
-            <div class="form-group mb-4">
-              <label for="description" class="form-label fw-semibold">Description</label>
-              <textarea
-                type="text"
-                id="description"
-                name="description"
-                placeholder="Enter description"
-                class="form-control form-control-lg bg-light"
-                rows="4"
-                required
-              ><%= listing.description %></textarea>
-              <div class="invalid-feedback">Please enter a short description</div>
-            </div>
+          <!-- Description -->
+          <div class="mb-3">
+            <label for="description" class="form-label">Description</label>
+            <textarea
+              id="description"
+              name="description"
+              class="form-control"
+              rows="4"
+              required
+            ><%= listing.description %></textarea>
+            <div class="invalid-feedback">Please enter a description.</div>
+          </div>
 
-            <div class="row mb-4">
-              <div class="col-md-4">
-                <label for="price" class="form-label fw-semibold">Price</label>
-                <div class="input-group">
-                  <span class="input-group-text">$</span>
-                  <input
-                    type="number"
-                    id="price"
-                    name="price"
-                    placeholder="Enter price"
-                    class="form-control form-control-lg bg-light"
-                    value="<%= listing.price %>"
-                    required
-                  />
-                </div>
-                <div class="invalid-feedback">Please enter a valid price</div>
+          <!-- Price & Country -->
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="price" class="form-label">Price per Night</label>
+              <div class="input-group">
+                <span class="input-group-text">₹</span>
+                <input
+                  type="number"
+                  id="price"
+                  name="price"
+                  min="0"
+                  class="form-control"
+                  value="<%= listing.price %>"
+                  required
+                />
               </div>
-              <div class="col-md-8">
-                <label for="country" class="form-label fw-semibold">Country</label>
+              <div class="invalid-feedback">Please enter a valid price.</div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="country" class="form-label">Country</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-globe-americas"></i></span>
                 <input
                   type="text"
                   id="country"
                   name="country"
-                  placeholder="Enter country"
-                  class="form-control form-control-lg bg-light"
+                  class="form-control"
                   value="<%= listing.country %>"
                   required
                 />
-                <div class="invalid-feedback">Please enter a valid country</div>
               </div>
+              <div class="invalid-feedback">Please enter a country.</div>
             </div>
+          </div>
 
-            <div class="form-group mb-4">
-              <label class="form-label fw-semibold">Current Image</label>
-              <div class="rounded overflow-hidden mb-3" style="max-height: 300px;">
-                <img src="<%= modifiedImgUrl %>" alt="Current listing image" class="img-fluid w-100 object-fit-cover">
-              </div>
-            </div>
-
-            <div class="form-group mb-4">
-              <label for="image" class="form-label fw-semibold">Update Image</label>
-              <input
-                type="file"
-                id="image"
-                name="image"
-                class="form-control form-control-lg bg-light"
-              />
-            </div>
-
-            <div class="form-group mb-4">
-              <label for="location" class="form-label fw-semibold">Location</label>
+          <!-- Location -->
+          <div class="mb-3">
+            <label for="location" class="form-label">Location</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
               <input
                 type="text"
                 id="location"
                 name="location"
-                placeholder="Enter location"
-                class="form-control form-control-lg bg-light"
+                class="form-control"
                 value="<%= listing.location %>"
                 required
               />
-              <div class="invalid-feedback">Please enter a valid location</div>
             </div>
+            <div class="invalid-feedback">Please enter a location.</div>
+          </div>
 
-            <div class="d-grid gap-2">
-              <button type="submit" class="btn btn-primary btn-lg fw-bold">
-                <i class="fas fa-sync-alt me-2"></i>Update Listing
-              </button>
+          <!-- Current Image Preview -->
+          <% if (listing.image && listing.image.url) { %>
+          <div class="mb-3">
+            <label class="form-label">Current Photo</label>
+            <div class="current-img-preview-box">
+              <img
+                src="<%= listing.image.url %>"
+                alt="Current listing photo"
+                class="current-img-preview"
+              />
             </div>
-          </form>
-        </div>
+          </div>
+          <% } %>
+
+          <!-- Replace Image File Input -->
+          <div class="mb-4">
+            <label for="image" class="form-label">Replace Cover Photo (Optional)</label>
+            <input
+              type="file"
+              id="image"
+              name="image"
+              class="form-control"
+              accept="image/*"
+            />
+            <small class="text-muted">Leave empty to keep your existing photo.</small>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="d-flex gap-3 mt-4">
+            <a href="/listings/<%= listing._id %>" class="btn btn-brand-outline flex-fill py-3">
+              Cancel
+            </a>
+            <button type="submit" class="btn btn-brand-primary flex-fill py-3">
+              <i class="bi bi-check2-circle me-1"></i> Save Changes
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
 </div>
+
+<style>
+  .form-glass-card {
+    background: var(--surface-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    padding: 2.5rem;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .form-icon-pill {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--primary-light);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+  }
+
+  .current-img-preview-box {
+    width: 100%;
+    max-height: 240px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+  }
+
+  .current-img-preview {
+    width: 100%;
+    height: 240px;
+    object-fit: cover;
+  }
+
+  .input-group-text {
+    background: var(--surface-hover);
+    border: 1.5px solid var(--border-color);
+    border-right: none;
+    color: var(--text-muted);
+    border-radius: var(--radius-md) 0 0 var(--radius-md) !important;
+  }
+
+  .input-group .form-control {
+    border-radius: 0 var(--radius-md) var(--radius-md) 0 !important;
+  }
+
+  @media (max-width: 576px) {
+    .form-glass-card {
+      padding: 1.5rem;
+    }
+  }
+</style>
