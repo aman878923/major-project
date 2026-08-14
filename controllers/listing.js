@@ -9,10 +9,41 @@ const { cloudinary } = require("../cloudConfig.js");
 
 
 const listingsController = {
-  // Index - Show all listings
+  // Index - Show all listings or filter by category
   index: async (req, res) => {
-    const allListing = await Listing.find();
-    res.render("listings/index.ejs", { allListing });
+    const { category, search } = req.query;
+    let query = {};
+
+    if (category && category !== "all") {
+      const categoryKeywordMap = {
+        beach: ["beach", "coast", "ocean", "sea", "waterfront", "island", "shore"],
+        mountain: ["mountain", "hill", "alps", "aspen", "valley", "cabin", "peak", "heights"],
+        pools: ["pool", "swim", "villa", "resort", "oasis"],
+        farms: ["farm", "ranch", "barn", "countryside", "vineyard", "acres"],
+        camping: ["camp", "tent", "glamping", "treehouse", "nature", "woods", "forest"],
+        arctic: ["arctic", "snow", "ice", "chalet", "ski", "winter", "igloo"],
+        castles: ["castle", "historic", "palace", "mansion", "manor", "château", "heritage"],
+        iconic: ["city", "downtown", "loft", "apartment", "urban", "center", "tower"],
+        boats: ["boat", "houseboat", "yacht", "lake", "canal", "floating", "cruise"],
+        trending: ["trending", "luxury", "famous", "cottage", "haven", "retreat", "villa"]
+      };
+
+      const keywords = categoryKeywordMap[category.toLowerCase()] || [category];
+      const regexPatterns = keywords
+        .map((kw) => ({ title: { $regex: kw, $options: "i" } }))
+        .concat(keywords.map((kw) => ({ description: { $regex: kw, $options: "i" } })))
+        .concat(keywords.map((kw) => ({ location: { $regex: kw, $options: "i" } })))
+        .concat([{ category: { $regex: category, $options: "i" } }]);
+
+      query = { $or: regexPatterns };
+    }
+
+    const allListing = await Listing.find(query);
+    res.render("listings/index.ejs", {
+      allListing,
+      activeCategory: category || "all",
+      searchQuery: search || "",
+    });
   },
 
   // New - Show form to create new listing
@@ -37,7 +68,16 @@ const listingsController = {
 
   // Create - Create a new listing
   create: async (req, res) => {
-    const listingNew = new Listing(req.body);
+    let listingData = req.body;
+    if (listingData.category) {
+      if (typeof listingData.category === "string") {
+        listingData.category = [listingData.category];
+      }
+    } else {
+      listingData.category = ["trending"];
+    }
+
+    const listingNew = new Listing(listingData);
     if (req.file) {
       let url = req.file.path;
       let filename = req.file.filename;
@@ -78,6 +118,14 @@ const listingsController = {
       return res.redirect("/listings");
     }
 
+    if (updateListing.category) {
+      if (typeof updateListing.category === "string") {
+        updateListing.category = [updateListing.category];
+      }
+    } else {
+      updateListing.category = ["trending"];
+    }
+
     if (typeof req.file != "undefined") {
       // Remove old image from Cloudinary if it exists
       if (listing.image && listing.image.filename) {
@@ -98,26 +146,25 @@ const listingsController = {
     req.flash("success", "listing updated");
     res.redirect(`/listings/${id}`);
   },
-  //to search a listing
-  search: async(req, res) => {
-  
-    const searchText = req.query.search;
+  // to search a listing
+  search: async (req, res) => {
+    const searchText = req.query.search || "";
     const query = {
       $or: [
-        { title: { $regex: new RegExp(searchText, 'i') } }, // Case-insensitive search in title
-        { description: { $regex: new RegExp(searchText, 'i') } }, // Case-insensitive search in description
-        { location: { $regex: new RegExp(searchText, 'i') } } // Case-insensitive search in location
-      ]
+        { title: { $regex: new RegExp(searchText, "i") } },
+        { description: { $regex: new RegExp(searchText, "i") } },
+        { location: { $regex: new RegExp(searchText, "i") } },
+        { country: { $regex: new RegExp(searchText, "i") } },
+        { category: { $regex: new RegExp(searchText, "i") } },
+      ],
     };
-  
-    // Find listings matching the query
+
     const allListing = await Listing.find(query);
-    
-    // Send response
-    
-    res.render("listings/index.ejs", { allListing});
-    console.log(req.query);
-    
+    res.render("listings/index.ejs", {
+      allListing,
+      activeCategory: "all",
+      searchQuery: searchText,
+    });
   },
 
   // Delete - Delete a listing

@@ -3,50 +3,60 @@
 <!-- Category Filter Carousel & Tax Switch Bar -->
 <section class="filter-section sticky-top-filters py-3">
   <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
-    <!-- Category Items -->
-    <div class="category-carousel-wrapper">
-      <div class="category-carousel" id="categoryCarousel">
-        <button class="category-btn active" data-category="all">
-          <i class="fa-solid fa-fire"></i>
-          <span>Trending</span>
-        </button>
-        <button class="category-btn" data-category="beach">
-          <i class="fa-solid fa-umbrella-beach"></i>
-          <span>Beachfront</span>
-        </button>
-        <button class="category-btn" data-category="mountain">
-          <i class="fa-solid fa-mountain-sun"></i>
-          <span>Mountains</span>
-        </button>
-        <button class="category-btn" data-category="pools">
-          <i class="fa-solid fa-person-swimming"></i>
-          <span>Amazing Pools</span>
-        </button>
-        <button class="category-btn" data-category="farms">
-          <i class="fa-solid fa-cow"></i>
-          <span>Farms</span>
-        </button>
-        <button class="category-btn" data-category="camping">
-          <i class="fa-solid fa-campground"></i>
-          <span>Camping</span>
-        </button>
-        <button class="category-btn" data-category="arctic">
-          <i class="fa-regular fa-snowflake"></i>
-          <span>Arctic</span>
-        </button>
-        <button class="category-btn" data-category="castles">
-          <i class="fa-brands fa-fort-awesome"></i>
-          <span>Castles</span>
-        </button>
-        <button class="category-btn" data-category="iconic">
-          <i class="fa-solid fa-city"></i>
-          <span>Iconic Cities</span>
-        </button>
-        <button class="category-btn" data-category="boats">
-          <i class="fa-solid fa-ship"></i>
-          <span>Houseboats</span>
-        </button>
+    <!-- Category Navigation Wrapper with Left/Right Scroll Controls -->
+    <div class="category-carousel-outer position-relative d-flex align-items-center">
+      <button class="carousel-nav-btn prev-btn d-none d-md-flex" id="scrollLeftBtn" aria-label="Scroll left">
+        <i class="bi bi-chevron-left"></i>
+      </button>
+
+      <div class="category-carousel-wrapper" id="carouselWrapper">
+        <div class="category-carousel" id="categoryCarousel">
+          <a href="/listings" class="category-btn <%= typeof activeCategory === 'undefined' || activeCategory === 'all' ? 'active' : '' %>" data-category="all">
+            <i class="fa-solid fa-fire"></i>
+            <span>Trending</span>
+          </a>
+          <a href="/listings?category=beach" class="category-btn <%= typeof activeCategory !== 'undefined' && activeCategory === 'beach' ? 'active' : '' %>" data-category="beach">
+            <i class="fa-solid fa-umbrella-beach"></i>
+            <span>Beachfront</span>
+          </a>
+          <a href="/listings?category=mountain" class="category-btn <%= typeof activeCategory !== 'undefined' && activeCategory === 'mountain' ? 'active' : '' %>" data-category="mountain">
+            <i class="fa-solid fa-mountain-sun"></i>
+            <span>Mountains</span>
+          </a>
+          <a href="/listings?category=pools" class="category-btn <%= typeof activeCategory !== 'undefined' && activeCategory === 'pools' ? 'active' : '' %>" data-category="pools">
+            <i class="fa-solid fa-person-swimming"></i>
+            <span>Pools</span>
+          </a>
+          <a href="/listings?category=farms" class="category-btn <%= typeof activeCategory !== 'undefined' && activeCategory === 'farms' ? 'active' : '' %>" data-category="farms">
+            <i class="fa-solid fa-cow"></i>
+            <span>Farms</span>
+          </a>
+          <a href="/listings?category=camping" class="category-btn <%= typeof activeCategory !== 'undefined' && activeCategory === 'camping' ? 'active' : '' %>" data-category="camping">
+            <i class="fa-solid fa-campground"></i>
+            <span>Camping</span>
+          </a>
+          <a href="/listings?category=arctic" class="category-btn <%= typeof activeCategory !== 'undefined' && activeCategory === 'arctic' ? 'active' : '' %>" data-category="arctic">
+            <i class="fa-regular fa-snowflake"></i>
+            <span>Arctic</span>
+          </a>
+          <a href="/listings?category=castles" class="category-btn <%= typeof activeCategory !== 'undefined' && activeCategory === 'castles' ? 'active' : '' %>" data-category="castles">
+            <i class="fa-brands fa-fort-awesome"></i>
+            <span>Castles</span>
+          </a>
+          <a href="/listings?category=iconic" class="category-btn <%= typeof activeCategory !== 'undefined' && activeCategory === 'iconic' ? 'active' : '' %>" data-category="iconic">
+            <i class="fa-solid fa-city"></i>
+            <span>Iconic Cities</span>
+          </a>
+          <a href="/listings?category=boats" class="category-btn <%= typeof activeCategory !== 'undefined' && activeCategory === 'boats' ? 'active' : '' %>" data-category="boats">
+            <i class="fa-solid fa-ship"></i>
+            <span>Houseboats</span>
+          </a>
+        </div>
       </div>
+
+      <button class="carousel-nav-btn next-btn d-none d-md-flex" id="scrollRightBtn" aria-label="Scroll right">
+        <i class="bi bi-chevron-right"></i>
+      </button>
     </div>
 
     <!-- Tax Toggle Switch -->
@@ -60,6 +70,27 @@
     </div>
   </div>
 </section>
+
+<!-- Active Filter / Search Indicator Bar -->
+<% if ((typeof activeCategory !== 'undefined' && activeCategory !== 'all') || (typeof searchQuery !== 'undefined' && searchQuery)) { %>
+<div class="container mt-3">
+  <div class="active-filter-indicator d-flex align-items-center justify-content-between">
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-danger-subtle text-danger px-3 py-2 rounded-pill fw-semibold">
+        <% if (typeof searchQuery !== 'undefined' && searchQuery) { %>
+          <i class="bi bi-search me-1"></i> Search: "<%= searchQuery %>"
+        <% } else { %>
+          <i class="bi bi-tag-fill me-1"></i> Category: <%= activeCategory.charAt(0).toUpperCase() + activeCategory.slice(1) %>
+        <% } %>
+      </span>
+      <span class="text-muted small">(<%= allListing.length %> <%= allListing.length === 1 ? 'place' : 'places' %> available)</span>
+    </div>
+    <a href="/listings" class="clear-filter-btn">
+      <i class="bi bi-x-circle-fill me-1"></i> Clear Filter
+    </a>
+  </div>
+</div>
+<% } %>
 
 <!-- Listings Grid Section -->
 <section class="listings-section py-4">
@@ -95,7 +126,7 @@
                 </h5>
               </div>
 
-              <p class="property-location text-muted small mb-2">
+              <p class="property-location text-muted small mb-2 text-truncate">
                 <i class="bi bi-geo-alt-fill text-danger me-1"></i>
                 <%= listing.location %>, <%= listing.country %>
               </p>
@@ -118,53 +149,74 @@
     <!-- Empty State -->
     <div class="empty-state-box text-center py-5">
       <div class="empty-icon-wrapper mb-3">
-        <i class="bi bi-compass fs-1 text-muted"></i>
+        <i class="bi bi-compass fs-1 text-danger"></i>
       </div>
-      <h3 class="fw-bold">No properties found</h3>
-      <p class="text-muted">Try adjusting your search terms or filters to discover amazing getaways.</p>
-      <a href="/listings" class="btn btn-brand-primary mt-2">
-        <i class="bi bi-arrow-clockwise me-1"></i> Reset Search
-      </a>
+      <h3 class="fw-bold mb-2">No properties found</h3>
+      <p class="text-muted mb-4">
+        <% if (typeof searchQuery !== 'undefined' && searchQuery) { %>
+          We couldn't find any stays matching "<%= searchQuery %>". Try searching for another city, country, or keyword.
+        <% } else if (typeof activeCategory !== 'undefined' && activeCategory !== 'all') { %>
+          No listings currently available in the <%= activeCategory %> category. Check back soon or browse all categories!
+        <% } else { %>
+          No properties have been listed yet. Be the first to host your home!
+        <% } %>
+      </p>
+      <div class="d-flex justify-content-center gap-2">
+        <a href="/listings" class="btn btn-brand-primary">
+          <i class="bi bi-grid-fill me-1"></i> View All Properties
+        </a>
+        <a href="/listings/new" class="btn btn-brand-outline">
+          <i class="bi bi-plus-circle me-1"></i> Add a Listing
+        </a>
+      </div>
     </div>
     <% } %>
   </div>
 </section>
 
 <style>
-  /* Sticky Category Bar */
+  /* Sticky Category Filter Bar */
   .sticky-top-filters {
     background: var(--bg-app);
     border-bottom: 1px solid var(--border-color);
     position: sticky;
     top: var(--nav-height);
     z-index: 99;
-    backdrop-filter: blur(10px);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     transition: all 0.3s ease;
+  }
+
+  .category-carousel-outer {
+    flex: 1;
+    overflow: hidden;
+    min-width: 280px;
+    gap: 0.5rem;
   }
 
   .category-carousel-wrapper {
     flex: 1;
-    overflow: hidden;
-    min-width: 280px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-behavior: smooth;
+  }
+
+  .category-carousel-wrapper::-webkit-scrollbar {
+    display: none;
   }
 
   .category-carousel {
     display: flex;
-    gap: 1.5rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 0.25rem 0;
-  }
-
-  .category-carousel::-webkit-scrollbar {
-    display: none;
+    gap: 1.6rem;
+    padding: 0.35rem 0.25rem;
+    width: max-content;
   }
 
   .category-btn {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.45rem;
     background: transparent;
     border: none;
     color: var(--text-muted);
@@ -172,13 +224,14 @@
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
-    padding: 0.5rem 0.25rem;
-    border-bottom: 2px solid transparent;
+    padding: 0.4rem 0.25rem 0.6rem;
+    border-bottom: 2.5px solid transparent;
+    text-decoration: none !important;
     transition: all 0.2s ease;
   }
 
   .category-btn i {
-    font-size: 1.25rem;
+    font-size: 1.3rem;
     transition: transform 0.2s ease;
   }
 
@@ -196,11 +249,36 @@
     border-bottom-color: var(--primary);
   }
 
+  /* Carousel Navigation Buttons */
+  .carousel-nav-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--surface-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+  }
+
+  .carousel-nav-btn:hover {
+    background: var(--surface-hover);
+    border-color: var(--primary);
+    color: var(--primary);
+    transform: scale(1.08);
+  }
+
   /* Tax Toggle Box */
   .tax-toggle-box {
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
-    padding: 0.6rem 1rem;
+    padding: 0.65rem 1.1rem;
     background: var(--surface-card);
     box-shadow: var(--shadow-xs);
     white-space: nowrap;
@@ -218,10 +296,31 @@
   }
 
   .tax-label {
-    font-size: 0.84rem;
+    font-size: 0.85rem;
     font-weight: 600;
     color: var(--text-main);
     cursor: pointer;
+  }
+
+  /* Active Filter Indicator */
+  .active-filter-indicator {
+    background: var(--surface-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 0.75rem 1.25rem;
+    box-shadow: var(--shadow-xs);
+  }
+
+  .clear-filter-btn {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .clear-filter-btn:hover {
+    color: var(--primary);
   }
 
   /* Property Card */
@@ -338,11 +437,22 @@
     padding: 4rem 2rem;
     margin: 2rem 0;
   }
+
+  .empty-icon-wrapper {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--primary-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+  }
 </style>
 
 <script>
   document.addEventListener("DOMContentLoaded", () => {
-    // 1. Tax Toggle Functionality
+    // 1. Tax Switch Toggle
     const taxSwitch = document.getElementById("taxSwitch");
     const priceElements = document.querySelectorAll(".base-price");
     const taxTexts = document.querySelectorAll(".price-tax-text");
@@ -371,13 +481,19 @@
       });
     }
 
-    // 2. Category Carousel Filter Click Animation
-    const categoryBtns = document.querySelectorAll(".category-btn");
-    categoryBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        categoryBtns.forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
+    // 2. Category Carousel Scroll Buttons
+    const carouselWrapper = document.getElementById("carouselWrapper");
+    const scrollLeftBtn = document.getElementById("scrollLeftBtn");
+    const scrollRightBtn = document.getElementById("scrollRightBtn");
+
+    if (carouselWrapper && scrollLeftBtn && scrollRightBtn) {
+      scrollLeftBtn.addEventListener("click", () => {
+        carouselWrapper.scrollBy({ left: -220, behavior: "smooth" });
       });
-    });
+
+      scrollRightBtn.addEventListener("click", () => {
+        carouselWrapper.scrollBy({ left: 220, behavior: "smooth" });
+      });
+    }
   });
 </script>

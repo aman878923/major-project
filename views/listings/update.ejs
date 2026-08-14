@@ -104,6 +104,57 @@
             <div class="invalid-feedback">Please enter a location.</div>
           </div>
 
+          <!-- Property Tags & Category Selection -->
+          <% const activeTags = Array.isArray(listing.category) ? listing.category : (listing.category ? [listing.category] : ['trending']); %>
+          <div class="mb-4">
+            <label class="form-label d-flex justify-content-between align-items-center">
+              <span><i class="bi bi-tags-fill text-danger me-1"></i> Filter Tags & Categories</span>
+              <small class="text-muted fw-normal">Select all that apply</small>
+            </label>
+            <div class="tag-selection-grid">
+              <label class="tag-chip">
+                <input type="checkbox" name="category" value="trending" <%= activeTags.includes('trending') ? 'checked' : '' %> />
+                <span class="tag-chip-pill"><i class="fa-solid fa-fire"></i> Trending</span>
+              </label>
+              <label class="tag-chip">
+                <input type="checkbox" name="category" value="beach" <%= activeTags.includes('beach') ? 'checked' : '' %> />
+                <span class="tag-chip-pill"><i class="fa-solid fa-umbrella-beach"></i> Beachfront</span>
+              </label>
+              <label class="tag-chip">
+                <input type="checkbox" name="category" value="mountain" <%= activeTags.includes('mountain') ? 'checked' : '' %> />
+                <span class="tag-chip-pill"><i class="fa-solid fa-mountain-sun"></i> Mountains</span>
+              </label>
+              <label class="tag-chip">
+                <input type="checkbox" name="category" value="pools" <%= activeTags.includes('pools') ? 'checked' : '' %> />
+                <span class="tag-chip-pill"><i class="fa-solid fa-person-swimming"></i> Amazing Pools</span>
+              </label>
+              <label class="tag-chip">
+                <input type="checkbox" name="category" value="farms" <%= activeTags.includes('farms') ? 'checked' : '' %> />
+                <span class="tag-chip-pill"><i class="fa-solid fa-cow"></i> Farms</span>
+              </label>
+              <label class="tag-chip">
+                <input type="checkbox" name="category" value="camping" <%= activeTags.includes('camping') ? 'checked' : '' %> />
+                <span class="tag-chip-pill"><i class="fa-solid fa-campground"></i> Camping</span>
+              </label>
+              <label class="tag-chip">
+                <input type="checkbox" name="category" value="arctic" <%= activeTags.includes('arctic') ? 'checked' : '' %> />
+                <span class="tag-chip-pill"><i class="fa-regular fa-snowflake"></i> Arctic</span>
+              </label>
+              <label class="tag-chip">
+                <input type="checkbox" name="category" value="castles" <%= activeTags.includes('castles') ? 'checked' : '' %> />
+                <span class="tag-chip-pill"><i class="fa-brands fa-fort-awesome"></i> Castles</span>
+              </label>
+              <label class="tag-chip">
+                <input type="checkbox" name="category" value="iconic" <%= activeTags.includes('iconic') ? 'checked' : '' %> />
+                <span class="tag-chip-pill"><i class="fa-solid fa-city"></i> Iconic Cities</span>
+              </label>
+              <label class="tag-chip">
+                <input type="checkbox" name="category" value="boats" <%= activeTags.includes('boats') ? 'checked' : '' %> />
+                <span class="tag-chip-pill"><i class="fa-solid fa-ship"></i> Houseboats</span>
+              </label>
+            </div>
+          </div>
+
           <!-- Current Image Preview -->
           <% if (listing.image && listing.image.url) { %>
           <div class="mb-3">
@@ -191,6 +242,48 @@
 
   .input-group .form-control {
     border-radius: 0 var(--radius-md) var(--radius-md) 0 !important;
+  }
+
+  .tag-selection-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .tag-chip {
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .tag-chip input[type="checkbox"] {
+    display: none;
+  }
+
+  .tag-chip-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-full);
+    background: var(--surface-hover);
+    border: 1.5px solid var(--border-color);
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-main);
+    transition: all 0.2s ease;
+    user-select: none;
+  }
+
+  .tag-chip input[type="checkbox"]:checked + .tag-chip-pill {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary);
+    box-shadow: 0 2px 8px var(--primary-glow);
+  }
+
+  .tag-chip:hover .tag-chip-pill {
+    border-color: var(--primary);
+    transform: translateY(-1px);
   }
 
   @media (max-width: 576px) {

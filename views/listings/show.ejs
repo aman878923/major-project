@@ -6,7 +6,7 @@
     <div class="container">
       <div class="header-content">
         <h1 class="display-4 fw-bold"><%= listing.title %></h1>
-        <div class="header-meta">
+        <div class="header-meta flex-wrap align-items-center">
           <span class="owner-badge">
             <i class="bi bi-person-circle"></i>
             Hosted by <%= owner ? owner.username : "Host" %>
@@ -15,6 +15,15 @@
             <i class="bi bi-geo-alt"></i>
             <%= listing.location %>, <%= listing.country %>
           </span>
+          <% if (listing.category && listing.category.length > 0) { %>
+            <% const tags = Array.isArray(listing.category) ? listing.category : [listing.category]; %>
+            <% for (let tag of tags) { %>
+              <a href="/listings?category=<%= tag %>" class="category-tag-badge">
+                <i class="bi bi-tag-fill me-1 text-danger"></i>
+                <%= tag.charAt(0).toUpperCase() + tag.slice(1) %>
+              </a>
+            <% } %>
+          <% } %>
         </div>
       </div>
     </div>
@@ -205,6 +214,27 @@
     border-radius: 50px;
     font-size: 0.9rem;
     color: var(--text-main);
+  }
+
+  .category-tag-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.45rem 0.95rem;
+    background: var(--surface-hover);
+    border: 1px solid var(--border-color);
+    border-radius: 50px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-main) !important;
+    text-decoration: none;
+    transition: all 0.2s ease;
+  }
+
+  .category-tag-badge:hover {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary) !important;
+    transform: translateY(-1px);
   }
 
   .gallery-wrapper {

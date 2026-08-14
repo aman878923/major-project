@@ -152,6 +152,11 @@ app.use((req, res, next) => {
   next();
 });
 
+// Health check / Keep-alive endpoint (for uptime monitors & Render pingers)
+app.get("/health", (req, res) => {
+  res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
+});
+
 // Route middleware setup
 app.use("/listings", listingsRouter);
 app.use("/listings/:id/reviews", reviewsRouter);
