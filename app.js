@@ -20,6 +20,7 @@ const methodOverride = require("method-override");
 const ExpressError = require("./utils/ExpressError.js");
 const helmet = require("helmet");
 const mongoSanitize = require("express-mongo-sanitize");
+const compression = require("compression");
 
 const listingsRouter = require("./routes/listings.js");
 const reviewsRouter = require("./routes/review.js");
@@ -39,6 +40,9 @@ main()
 async function main() {
   await mongoose.connect(dbUrl);
 }
+
+// Performance: Response Compression (Gzip / Brotli)
+app.use(compression());
 
 // Security: Sanitization against NoSQL injection
 app.use(express.urlencoded({ extended: true }));
@@ -92,7 +96,17 @@ app.use(methodOverride("_method"));
 app.set("view engine", "ejs");
 app.engine("ejs", ejsMate);
 app.set("views", path.join(__dirname, "views"));
-app.use(express.static(path.join(__dirname, "public")));
+
+// Performance: Static file caching and template view cache in production
+app.use(
+  express.static(path.join(__dirname, "public"), {
+    maxAge: process.env.NODE_ENV === "production" ? "7d" : "1d",
+  })
+);
+
+if (process.env.NODE_ENV === "production") {
+  app.set("view cache", true);
+}
 
 const store = MongoStore.create({
   mongoUrl: dbUrl,

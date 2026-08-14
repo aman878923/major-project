@@ -30,6 +30,11 @@ const listingSchema = new Schema({
   },
 });
 
+// Database Performance Indexes
+listingSchema.index({ category: 1 });
+listingSchema.index({ price: 1 });
+listingSchema.index({ location: 1, country: 1 });
+
 const Listing = mongoose.model("Listing", listingSchema);
 module.exports = Listing;
 // db.listings.updateMany({},{$unset:{reviews:""}}) command to delete reviews key from object

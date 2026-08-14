@@ -38,7 +38,10 @@ const listingsController = {
       query = { $or: regexPatterns };
     }
 
-    const allListing = await Listing.find(query);
+    const allListing = await Listing.find(query)
+      .select("title image price location country category")
+      .lean();
+
     res.render("listings/index.ejs", {
       allListing,
       activeCategory: category || "all",
@@ -51,19 +54,29 @@ const listingsController = {
     res.render("listings/new.ejs");
   },
 
-  // Show - Show details of one listing
+  // Show - Show details of one listing (optimized to single DB query)
   show: async (req, res) => {
     let { id } = req.params;
-    let listing = await Listing.findById(id);
+    let listing = await Listing.findById(id)
+      .populate({
+        path: "reviews",
+        populate: {
+          path: "author",
+          select: "username",
+        },
+      })
+      .populate("owner", "username email");
+
     if (!listing) {
       req.flash("error", "listing does not exist");
       return res.redirect("/listings");
     }
-    let reviw = await Review.find({ _id: { $in: listing.reviews } }).populate(
-      "author"
-    );
-    let owner = await User.findById(listing.owner);
-    res.render("listings/show.ejs", { listing, reviw, owner });
+
+    res.render("listings/show.ejs", {
+      listing,
+      reviw: listing.reviews || [],
+      owner: listing.owner || { username: "Host" },
+    });
   },
 
   // Create - Create a new listing
@@ -79,7 +92,11 @@ const listingsController = {
 
     const listingNew = new Listing(listingData);
     if (req.file) {
-      let url = req.file.path;
+      let rawUrl = req.file.path;
+      // Cloudinary Auto Optimization: WebP format + smart compression
+      let url = rawUrl.includes("/upload/")
+        ? rawUrl.replace("/upload/", "/upload/q_auto,f_auto,w_1200/")
+        : rawUrl;
       let filename = req.file.filename;
       listingNew.image = { url, filename };
     }
@@ -135,7 +152,10 @@ const listingsController = {
           console.error("Cloudinary old image deletion error:", err);
         }
       }
-      let url = req.file.path;
+      let rawUrl = req.file.path;
+      let url = rawUrl.includes("/upload/")
+        ? rawUrl.replace("/upload/", "/upload/q_auto,f_auto,w_1200/")
+        : rawUrl;
       let filename = req.file.filename;
       listing.image = { url, filename };
     }
@@ -159,7 +179,10 @@ const listingsController = {
       ],
     };
 
-    const allListing = await Listing.find(query);
+    const allListing = await Listing.find(query)
+      .select("title image price location country category")
+      .lean();
+
     res.render("listings/index.ejs", {
       allListing,
       activeCategory: "all",
