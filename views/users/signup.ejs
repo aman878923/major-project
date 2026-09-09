@@ -83,6 +83,9 @@
                       placeholder="Create a strong password"
                       required
                     />
+                    <button class="btn btn-outline-secondary toggle-pw-btn" type="button" id="togglePasswordBtn" title="Show/Hide password">
+                      <i class="bi bi-eye" id="togglePasswordIcon"></i>
+                    </button>
                   </div>
                   <div class="invalid-feedback">Please enter a password.</div>
                 </div>
@@ -177,9 +180,39 @@
     border-radius: 0 var(--radius-md) var(--radius-md) 0 !important;
   }
 
+  .toggle-pw-btn {
+    border: 1.5px solid var(--border-color);
+    border-left: none;
+    background: var(--surface-hover);
+    color: var(--text-muted);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0 !important;
+  }
+
+  .toggle-pw-btn:hover {
+    background: var(--surface-card);
+    color: var(--primary);
+  }
+
   @media (max-width: 768px) {
     .auth-form-side {
       padding: 2rem 1.5rem;
     }
   }
 </style>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toggleBtn = document.getElementById("togglePasswordBtn");
+    const pwInput = document.getElementById("password");
+    const pwIcon = document.getElementById("togglePasswordIcon");
+
+    if (toggleBtn && pwInput && pwIcon) {
+      toggleBtn.addEventListener("click", () => {
+        const isPassword = pwInput.getAttribute("type") === "password";
+        pwInput.setAttribute("type", isPassword ? "text" : "password");
+        pwIcon.classList.toggle("bi-eye", !isPassword);
+        pwIcon.classList.toggle("bi-eye-slash", isPassword);
+      });
+    }
+  });
+</script>

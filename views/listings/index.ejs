@@ -59,13 +59,27 @@
       </button>
     </div>
 
-    <!-- Tax Toggle Switch -->
-    <div class="tax-toggle-box">
-      <div class="form-check form-switch m-0 d-flex align-items-center gap-2">
-        <input class="form-check-input tax-switch" type="checkbox" id="taxSwitch" />
-        <label class="form-check-label tax-label" for="taxSwitch">
-          Display total before taxes
-        </label>
+    <!-- Controls: Sort & Tax Switch -->
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <!-- Sort Dropdown -->
+      <div class="sort-select-box">
+        <select class="form-select form-select-sm sort-select" id="sortSelect" aria-label="Sort listings">
+          <option value="featured" <%= (typeof currentSort === 'undefined' || currentSort === 'featured') ? 'selected' : '' %>>Sort: Featured</option>
+          <option value="price-asc" <%= (typeof currentSort !== 'undefined' && currentSort === 'price-asc') ? 'selected' : '' %>>Price: Low to High</option>
+          <option value="price-desc" <%= (typeof currentSort !== 'undefined' && currentSort === 'price-desc') ? 'selected' : '' %>>Price: High to Low</option>
+          <option value="rating-desc" <%= (typeof currentSort !== 'undefined' && currentSort === 'rating-desc') ? 'selected' : '' %>>Highest Rated</option>
+          <option value="newest" <%= (typeof currentSort !== 'undefined' && currentSort === 'newest') ? 'selected' : '' %>>Newest</option>
+        </select>
+      </div>
+
+      <!-- Tax Toggle Switch -->
+      <div class="tax-toggle-box">
+        <div class="form-check form-switch m-0 d-flex align-items-center gap-2">
+          <input class="form-check-input tax-switch" type="checkbox" id="taxSwitch" />
+          <label class="form-check-label tax-label" for="taxSwitch">
+            Display total before taxes
+          </label>
+        </div>
       </div>
     </div>
   </div>
@@ -109,12 +123,22 @@
                 class="property-img"
                 loading="lazy"
               />
-              <button class="wishlist-btn" aria-label="Save to favorites" onclick="event.preventDefault(); this.classList.toggle('active');">
+              <button
+                class="wishlist-btn"
+                data-id="<%= listing._id %>"
+                aria-label="Save to favorites"
+                title="Save to favorites"
+              >
                 <i class="fa-solid fa-heart"></i>
               </button>
               <div class="property-badge">
-                <i class="bi bi-star-fill text-warning"></i>
-                <span>4.85</span>
+                <% if (listing.avgRating) { %>
+                  <i class="bi bi-star-fill text-warning"></i>
+                  <span><%= listing.avgRating %> (<%= listing.reviewCount %>)</span>
+                <% } else { %>
+                  <i class="bi bi-sparkles text-warning"></i>
+                  <span>New</span>
+                <% } %>
               </div>
             </div>
 
@@ -272,6 +296,25 @@
     border-color: var(--primary);
     color: var(--primary);
     transform: scale(1.08);
+  }
+
+  /* Sort Dropdown */
+  .sort-select {
+    background-color: var(--surface-card);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 0.65rem 2.2rem 0.65rem 0.95rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--shadow-xs);
+    transition: all 0.2s ease;
+  }
+
+  .sort-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-glow);
   }
 
   /* Tax Toggle Box */
@@ -495,5 +538,51 @@
         carouselWrapper.scrollBy({ left: 220, behavior: "smooth" });
       });
     }
+
+    // 3. Sort Select Handler
+    const sortSelect = document.getElementById("sortSelect");
+    if (sortSelect) {
+      sortSelect.addEventListener("change", () => {
+        const url = new URL(window.location.href);
+        url.searchParams.set("sort", sortSelect.value);
+        window.location.href = url.toString();
+      });
+    }
+
+    // 4. Wishlist Persistence via localStorage
+    const wishlistBtns = document.querySelectorAll(".wishlist-btn");
+    const getWishlist = () => {
+      try {
+        return JSON.parse(localStorage.getItem("wanderlust_wishlist")) || [];
+      } catch (e) {
+        return [];
+      }
+    };
+    const saveWishlist = (list) => {
+      try {
+        localStorage.setItem("wanderlust_wishlist", JSON.stringify(list));
+      } catch (e) {}
+    };
+
+    const savedWishlist = getWishlist();
+    wishlistBtns.forEach((btn) => {
+      const id = btn.dataset.id;
+      if (id && savedWishlist.includes(id)) {
+        btn.classList.add("active");
+      }
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        let current = getWishlist();
+        if (current.includes(id)) {
+          current = current.filter((item) => item !== id);
+          btn.classList.remove("active");
+        } else {
+          current.push(id);
+          btn.classList.add("active");
+        }
+        saveWishlist(current);
+      });
+    });
   });
 </script>

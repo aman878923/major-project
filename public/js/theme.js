@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   document.documentElement.setAttribute("data-theme", currentTheme);
+  document.documentElement.setAttribute("data-bs-theme", currentTheme);
   updateThemeIcon(currentTheme);
 
   if (themeToggle) {
@@ -22,6 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const nextTheme = activeTheme === "light" ? "dark" : "light";
 
       document.documentElement.setAttribute("data-theme", nextTheme);
+      document.documentElement.setAttribute("data-bs-theme", nextTheme);
       localStorage.setItem("theme", nextTheme);
       updateThemeIcon(nextTheme);
     });

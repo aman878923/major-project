@@ -18,7 +18,7 @@
       aria-expanded="false"
       aria-label="Toggle navigation"
     >
-      <i class="bi bi-list fs-2 text-dark"></i>
+      <i class="bi bi-list fs-2 nav-toggler-icon"></i>
     </button>
 
     <!-- Main Navigation Content -->
@@ -32,11 +32,23 @@
             <input
               type="search"
               name="search"
+              id="navSearchInput"
               placeholder="Search destinations, villas, cabins..."
               class="nav-search-input"
               aria-label="Search"
+              list="popularDestinations"
+              autocomplete="off"
               required
             />
+            <datalist id="popularDestinations">
+              <option value="Goa"></option>
+              <option value="Manali"></option>
+              <option value="Jaipur"></option>
+              <option value="Mumbai"></option>
+              <option value="Kerala"></option>
+              <option value="Udaipur"></option>
+              <option value="Shimla"></option>
+            </datalist>
             <button type="submit" class="nav-search-btn" aria-label="Submit search">
               <i class="fas fa-search"></i>
             </button>
@@ -127,6 +139,11 @@
     box-shadow: var(--shadow-sm);
     padding: 0.85rem 0;
     transition: all 0.3s ease;
+  }
+
+  .nav-toggler-icon {
+    color: var(--text-main) !important;
+    transition: color 0.2s ease;
   }
 
   .brand-icon-box {

@@ -11,7 +11,7 @@ const { cloudinary } = require("../cloudConfig.js");
 const listingsController = {
   // Index - Show all listings or filter by category
   index: async (req, res) => {
-    const { category, search } = req.query;
+    const { category, search, sort = "featured" } = req.query;
     let query = {};
 
     if (category && category !== "all") {
@@ -38,14 +38,33 @@ const listingsController = {
       query = { $or: regexPatterns };
     }
 
-    const allListing = await Listing.find(query)
-      .select("title image price location country category")
+    let sortOption = {};
+    if (sort === "price-asc") sortOption = { price: 1 };
+    else if (sort === "price-desc") sortOption = { price: -1 };
+    else if (sort === "newest") sortOption = { _id: -1 };
+
+    let allListing = await Listing.find(query)
+      .populate("reviews", "rating")
+      .sort(sortOption)
       .lean();
+
+    allListing = allListing.map((l) => {
+      const reviewCount = l.reviews ? l.reviews.length : 0;
+      const avgRating = reviewCount > 0
+        ? (l.reviews.reduce((acc, r) => acc + (r.rating || 0), 0) / reviewCount).toFixed(2)
+        : null;
+      return { ...l, avgRating, reviewCount };
+    });
+
+    if (sort === "rating-desc") {
+      allListing.sort((a, b) => (parseFloat(b.avgRating) || 0) - (parseFloat(a.avgRating) || 0));
+    }
 
     res.render("listings/index.ejs", {
       allListing,
       activeCategory: category || "all",
       searchQuery: search || "",
+      currentSort: sort,
     });
   },
 
@@ -68,14 +87,33 @@ const listingsController = {
       .populate("owner", "username email");
 
     if (!listing) {
-      req.flash("error", "listing does not exist");
+      req.flash("error", "Listing does not exist");
       return res.redirect("/listings");
+    }
+
+    const reviews = listing.reviews || [];
+    const reviewCount = reviews.length;
+    let avgRating = 0;
+    const ratingBreakdown = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+
+    if (reviewCount > 0) {
+      const sum = reviews.reduce((acc, r) => {
+        const star = Math.round(r.rating) || 1;
+        if (ratingBreakdown[star] !== undefined) {
+          ratingBreakdown[star]++;
+        }
+        return acc + (r.rating || 0);
+      }, 0);
+      avgRating = (sum / reviewCount).toFixed(2);
     }
 
     res.render("listings/show.ejs", {
       listing,
-      reviw: listing.reviews || [],
+      reviw: reviews,
       owner: listing.owner || { username: "Host" },
+      avgRating,
+      reviewCount,
+      ratingBreakdown,
     });
   },
 
@@ -168,25 +206,48 @@ const listingsController = {
   },
   // to search a listing
   search: async (req, res) => {
-    const searchText = req.query.search || "";
+    const searchText = (req.query.search || "").trim();
+    const sort = req.query.sort || "featured";
+    const sanitizedSearch = searchText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(sanitizedSearch, "i");
+
     const query = {
       $or: [
-        { title: { $regex: new RegExp(searchText, "i") } },
-        { description: { $regex: new RegExp(searchText, "i") } },
-        { location: { $regex: new RegExp(searchText, "i") } },
-        { country: { $regex: new RegExp(searchText, "i") } },
-        { category: { $regex: new RegExp(searchText, "i") } },
+        { title: { $regex: regex } },
+        { description: { $regex: regex } },
+        { location: { $regex: regex } },
+        { country: { $regex: regex } },
+        { category: { $regex: regex } },
       ],
     };
 
-    const allListing = await Listing.find(query)
-      .select("title image price location country category")
+    let sortOption = {};
+    if (sort === "price-asc") sortOption = { price: 1 };
+    else if (sort === "price-desc") sortOption = { price: -1 };
+    else if (sort === "newest") sortOption = { _id: -1 };
+
+    let allListing = await Listing.find(query)
+      .populate("reviews", "rating")
+      .sort(sortOption)
       .lean();
+
+    allListing = allListing.map((l) => {
+      const reviewCount = l.reviews ? l.reviews.length : 0;
+      const avgRating = reviewCount > 0
+        ? (l.reviews.reduce((acc, r) => acc + (r.rating || 0), 0) / reviewCount).toFixed(2)
+        : null;
+      return { ...l, avgRating, reviewCount };
+    });
+
+    if (sort === "rating-desc") {
+      allListing.sort((a, b) => (parseFloat(b.avgRating) || 0) - (parseFloat(a.avgRating) || 0));
+    }
 
     res.render("listings/index.ejs", {
       allListing,
       activeCategory: "all",
       searchQuery: searchText,
+      currentSort: sort,
     });
   },
 
@@ -219,7 +280,7 @@ const listingsController = {
     let result = listingSchema.validate(req.body);
     if (result.error) {
       let errMsg = result.error.details.map((el) => el.message).join(",");
-      throw new ExpressError(404, errMsg);
+      throw new ExpressError(400, errMsg);
     } else {
       next();
     }

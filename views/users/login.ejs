@@ -66,8 +66,24 @@
                       placeholder="Enter your password"
                       required
                     />
+                    <button class="btn btn-outline-secondary toggle-pw-btn" type="button" id="togglePasswordBtn" title="Show/Hide password">
+                      <i class="bi bi-eye" id="togglePasswordIcon"></i>
+                    </button>
                   </div>
                   <div class="invalid-feedback">Please enter your password.</div>
+                </div>
+
+                <!-- 1-Click Demo Login Helper -->
+                <div class="demo-login-box mt-3 p-2 rounded-3 text-center">
+                  <span class="small text-muted d-block mb-1">Quick Demo Login:</span>
+                  <div class="d-flex justify-content-center gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="demoHostBtn">
+                      <i class="bi bi-person-badge me-1"></i> Demo Host
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="demoTravelerBtn">
+                      <i class="bi bi-person-walking me-1"></i> Traveler Alex
+                    </button>
+                  </div>
                 </div>
 
                 <!-- Submit Button -->
@@ -160,9 +176,66 @@
     border-radius: 0 var(--radius-md) var(--radius-md) 0 !important;
   }
 
+  .toggle-pw-btn {
+    border: 1.5px solid var(--border-color);
+    border-left: none;
+    background: var(--surface-hover);
+    color: var(--text-muted);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0 !important;
+  }
+
+  .toggle-pw-btn:hover {
+    background: var(--surface-card);
+    color: var(--primary);
+  }
+
+  .demo-login-box {
+    background: var(--surface-hover);
+    border: 1px dashed var(--border-color);
+  }
+
   @media (max-width: 768px) {
     .auth-form-side {
       padding: 2rem 1.5rem;
     }
   }
 </style>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    // Password toggle
+    const toggleBtn = document.getElementById("togglePasswordBtn");
+    const pwInput = document.getElementById("password");
+    const pwIcon = document.getElementById("togglePasswordIcon");
+
+    if (toggleBtn && pwInput && pwIcon) {
+      toggleBtn.addEventListener("click", () => {
+        const isPassword = pwInput.getAttribute("type") === "password";
+        pwInput.setAttribute("type", isPassword ? "text" : "password");
+        pwIcon.classList.toggle("bi-eye", !isPassword);
+        pwIcon.classList.toggle("bi-eye-slash", isPassword);
+      });
+    }
+
+    // Demo Fill Buttons
+    const usernameInput = document.getElementById("username");
+    const demoHostBtn = document.getElementById("demoHostBtn");
+    const demoTravelerBtn = document.getElementById("demoTravelerBtn");
+
+    if (demoHostBtn && usernameInput && pwInput) {
+      demoHostBtn.addEventListener("click", () => {
+        usernameInput.value = "demo_host";
+        pwInput.value = "wanderlust123";
+        usernameInput.focus();
+      });
+    }
+
+    if (demoTravelerBtn && usernameInput && pwInput) {
+      demoTravelerBtn.addEventListener("click", () => {
+        usernameInput.value = "traveler_alex";
+        pwInput.value = "wanderlust123";
+        usernameInput.focus();
+      });
+    }
+  });
+</script>

@@ -180,6 +180,10 @@
               accept="image/*"
             />
             <small class="text-muted">Leave empty to keep your existing photo.</small>
+            <div id="newImagePreviewBox" class="mt-3 d-none">
+              <label class="form-label small text-success fw-bold d-block"><i class="bi bi-check-circle me-1"></i> New Photo Preview:</label>
+              <img id="newImagePreview" src="#" alt="New Preview" class="rounded-3 border shadow-sm" style="max-height: 200px; max-width: 100%; object-fit: cover;" />
+            </div>
           </div>
 
           <!-- Action Buttons -->
@@ -187,7 +191,7 @@
             <a href="/listings/<%= listing._id %>" class="btn btn-brand-outline flex-fill py-3">
               Cancel
             </a>
-            <button type="submit" class="btn btn-brand-primary flex-fill py-3">
+            <button type="submit" class="btn btn-brand-primary flex-fill py-3" id="saveChangesBtn">
               <i class="bi bi-check2-circle me-1"></i> Save Changes
             </button>
           </div>
@@ -292,3 +296,38 @@
     }
   }
 </style>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const imgInput = document.getElementById("image");
+    const previewBox = document.getElementById("newImagePreviewBox");
+    const previewImg = document.getElementById("newImagePreview");
+    const saveBtn = document.getElementById("saveChangesBtn");
+    const form = document.querySelector(".needs-validation");
+
+    if (imgInput && previewBox && previewImg) {
+      imgInput.addEventListener("change", function () {
+        const file = this.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            previewImg.src = e.target.result;
+            previewBox.classList.remove("d-none");
+          };
+          reader.readAsDataURL(file);
+        } else {
+          previewBox.classList.add("d-none");
+        }
+      });
+    }
+
+    if (form && saveBtn) {
+      form.addEventListener("submit", function () {
+        if (form.checkValidity()) {
+          saveBtn.disabled = true;
+          saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span> Updating Listing...';
+        }
+      });
+    }
+  });
+</script>

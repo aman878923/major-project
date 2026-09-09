@@ -173,11 +173,14 @@
               </div>
             </div>
             <div class="invalid-feedback">Please select a cover image for your listing.</div>
+            <div id="imagePreviewBox" class="mt-3 d-none text-center">
+              <img id="imagePreview" src="#" alt="Preview" class="rounded-3 border shadow-sm" style="max-height: 240px; width: 100%; object-fit: cover;" />
+            </div>
           </div>
 
           <!-- Submit Button -->
           <div class="d-grid mt-4">
-            <button type="submit" class="btn btn-brand-primary py-3 fs-6">
+            <button type="submit" class="btn btn-brand-primary py-3 fs-6" id="publishBtn">
               <i class="bi bi-check2-circle me-1"></i> Publish Listing
             </button>
           </div>
@@ -282,3 +285,38 @@
     }
   }
 </style>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const imgInput = document.getElementById("image");
+    const previewBox = document.getElementById("imagePreviewBox");
+    const previewImg = document.getElementById("imagePreview");
+    const publishBtn = document.getElementById("publishBtn");
+    const form = document.querySelector(".needs-validation");
+
+    if (imgInput && previewBox && previewImg) {
+      imgInput.addEventListener("change", function () {
+        const file = this.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            previewImg.src = e.target.result;
+            previewBox.classList.remove("d-none");
+          };
+          reader.readAsDataURL(file);
+        } else {
+          previewBox.classList.add("d-none");
+        }
+      });
+    }
+
+    if (form && publishBtn) {
+      form.addEventListener("submit", function () {
+        if (form.checkValidity()) {
+          publishBtn.disabled = true;
+          publishBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span> Uploading & Publishing...';
+        }
+      });
+    }
+  });
+</script>

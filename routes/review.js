@@ -14,6 +14,7 @@ router
 
 router
   .route("/:reviewId")
-  .post(isLoggedin, isReviewAuthor, WrapAsync(reviewController.deleteReview));
+  .post(isLoggedin, isReviewAuthor, WrapAsync(reviewController.deleteReview))
+  .delete(isLoggedin, isReviewAuthor, WrapAsync(reviewController.deleteReview));
 
 module.exports = router;
