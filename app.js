@@ -175,6 +175,7 @@ app.get("/health", (req, res) => {
 });
 
 // Route middleware setup
+app.get("/", (_req, res) => res.redirect("/listings"));
 app.use("/listings", listingsRouter);
 app.use("/listings/:id/reviews", reviewsRouter);
 app.use("/", bookingRouter);
