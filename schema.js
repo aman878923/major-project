@@ -45,3 +45,29 @@ module.exports.reviewSchema = joi
     comment: joi.string().required(),
   })
   .required();
+
+//validation schema for user signup
+module.exports.signupSchema = joi.object({
+  username: joi
+    .string()
+    .trim()
+    .min(3)
+    .max(30)
+    .pattern(/^[a-zA-Z0-9._-]+$/)
+    .required()
+    .messages({
+      "string.min": "Username must be at least 3 characters long.",
+      "string.max": "Username must be at most 30 characters long.",
+      "string.pattern.base": "Username can only contain letters, numbers, dots, underscores, and hyphens.",
+      "any.required": "Username is required.",
+    }),
+  email: joi.string().trim().lowercase().email().max(254).required().messages({
+    "string.email": "Please enter a valid email address.",
+    "any.required": "Email address is required.",
+  }),
+  password: joi.string().min(8).max(128).required().messages({
+    "string.min": "Password must be at least 8 characters long.",
+    "string.max": "Password must be at most 128 characters long.",
+    "any.required": "Password is required.",
+  }),
+});

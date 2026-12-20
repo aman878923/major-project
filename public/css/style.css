@@ -1842,6 +1842,42 @@ a:hover {
   padding: 0.85rem;
 }
 
+.auth-context-banner {
+  background: var(--primary-subtle);
+  border: 1px solid var(--primary-light);
+  color: var(--primary);
+  border-radius: var(--radius-md);
+  padding: 0.65rem 0.9rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.pw-strength-meter {
+  margin-top: 0.45rem;
+}
+
+.pw-strength-track {
+  height: 5px;
+  border-radius: var(--radius-full);
+  background: var(--border-color);
+  overflow: hidden;
+}
+
+.pw-strength-bar {
+  height: 100%;
+  width: 0;
+  border-radius: var(--radius-full);
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.pw-strength-bar.weak { width: 28%; background: #c93434; }
+.pw-strength-bar.fair { width: 55%; background: #d97706; }
+.pw-strength-bar.good { width: 80%; background: #2d8a68; }
+.pw-strength-bar.strong { width: 100%; background: var(--primary); }
+
 /* ==========================================================================
    Host / Guest Management (Bookings, Calendar, Notifications, My Listings)
    ========================================================================== */

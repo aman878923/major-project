@@ -148,9 +148,14 @@
             </li>
             <li><hr class="dropdown-divider my-1" /></li>
             <li>
-              <a class="dropdown-item text-danger" href="/logout">
-                <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Log Out
-              </a>
+              <form action="/logout" method="post" class="m-0">
+                <% if (typeof logoutToken !== "undefined" && logoutToken) { %>
+                  <input type="hidden" name="logoutToken" value="<%= logoutToken %>" />
+                <% } %>
+                <button type="submit" class="dropdown-item text-danger w-100 border-0 bg-transparent text-start">
+                  <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Log Out
+                </button>
+              </form>
             </li>
           </ul>
         </li>

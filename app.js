@@ -161,7 +161,12 @@ app.use((req, res, next) => {
   res.locals.success = req.flash("success");
   res.locals.error = req.flash("error");
   res.locals.currUser = req.user;
-  if (req.user) req.session.bookingToken ||= randomUUID();
+  if (req.user) {
+    req.session.bookingToken ||= randomUUID();
+    res.locals.logoutToken = req.session.bookingToken;
+  } else {
+    res.locals.logoutToken = null;
+  }
   next();
 });
 

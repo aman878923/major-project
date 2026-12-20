@@ -1,4 +1,7 @@
 <% layout("/layouts/boilerplate") %>
+<%
+  const draft = typeof signupDraft !== "undefined" && signupDraft ? signupDraft : { username: "", email: "" };
+%>
 
 <div class="auth-page-wrapper py-4 py-md-5">
   <div class="container">
@@ -30,7 +33,14 @@
                 <p class="text-muted small mb-0">Join a community of thoughtful travelers and hosts.</p>
               </div>
 
-              <form action="/signup" method="post" class="needs-validation" novalidate>
+              <% if (typeof authContext !== "undefined" && authContext) { %>
+                <div class="auth-context-banner mb-3" role="status">
+                  <i class="bi bi-info-circle" aria-hidden="true"></i>
+                  <span><%= authContext.replace(/^Sign in/, "Create an account") %></span>
+                </div>
+              <% } %>
+
+              <form action="/signup" method="post" class="needs-validation" id="signupForm" novalidate>
                 <div class="mb-3">
                   <label for="username" class="form-label">Username</label>
                   <div class="input-group">
@@ -42,10 +52,15 @@
                       autocomplete="username"
                       class="form-control"
                       placeholder="Choose a username"
+                      minlength="3"
+                      maxlength="30"
+                      pattern="[a-zA-Z0-9._\-]+"
+                      value="<%= draft.username || '' %>"
                       required
                     />
                   </div>
-                  <div class="invalid-feedback">Please choose a username.</div>
+                  <div class="form-text">3&ndash;30 characters: letters, numbers, dots, underscores, or hyphens.</div>
+                  <div class="invalid-feedback">Please enter a valid username (3&ndash;30 characters).</div>
                 </div>
 
                 <div class="mb-3">
@@ -59,6 +74,7 @@
                       autocomplete="email"
                       class="form-control"
                       placeholder="name@example.com"
+                      value="<%= draft.email || '' %>"
                       required
                     />
                   </div>
@@ -75,7 +91,10 @@
                       name="password"
                       autocomplete="new-password"
                       class="form-control"
-                      placeholder="Create a strong password"
+                      placeholder="At least 8 characters"
+                      minlength="8"
+                      maxlength="128"
+                      aria-describedby="pwStrengthText"
                       required
                     />
                     <button
@@ -88,12 +107,19 @@
                       <i class="bi bi-eye" id="togglePasswordIcon" aria-hidden="true"></i>
                     </button>
                   </div>
-                  <div class="invalid-feedback">Please enter a password.</div>
+                  <div class="pw-strength-meter">
+                    <div class="pw-strength-track">
+                      <div class="pw-strength-bar" id="pwStrengthBar"></div>
+                    </div>
+                    <div class="form-text" id="pwStrengthText">Use at least 8 characters with a mix of letters, numbers, or symbols.</div>
+                  </div>
+                  <div class="invalid-feedback">Password must be at least 8 characters long.</div>
                 </div>
 
                 <div class="d-grid mt-4">
-                  <button type="submit" class="btn btn-brand-primary py-3">
-                    <i class="bi bi-person-check" aria-hidden="true"></i> Register Account
+                  <button type="submit" class="btn btn-brand-primary py-3" id="signupSubmitBtn">
+                    <i class="bi bi-person-check" aria-hidden="true"></i>
+                    <span>Register Account</span>
                   </button>
                 </div>
               </form>
@@ -124,6 +150,52 @@
         pwInput.setAttribute("type", isPassword ? "text" : "password");
         pwIcon.classList.toggle("bi-eye", !isPassword);
         pwIcon.classList.toggle("bi-eye-slash", isPassword);
+      });
+    }
+
+    // Inline password strength meter
+    const strengthBar = document.getElementById("pwStrengthBar");
+    const strengthText = document.getElementById("pwStrengthText");
+    if (pwInput && strengthBar && strengthText) {
+      pwInput.addEventListener("input", () => {
+        const val = pwInput.value;
+        strengthBar.className = "pw-strength-bar";
+        if (!val) {
+          strengthText.textContent = "Use at least 8 characters with a mix of letters, numbers, or symbols.";
+          return;
+        }
+        let score = 0;
+        if (val.length >= 8) score++;
+        if (val.length >= 12) score++;
+        if (/[a-z]/.test(val) && /[A-Z]/.test(val)) score++;
+        if (/\d/.test(val)) score++;
+        if (/[^a-zA-Z0-9]/.test(val)) score++;
+
+        if (val.length < 8 || score <= 1) {
+          strengthBar.classList.add("weak");
+          strengthText.textContent = "Weak password — use at least 8 characters.";
+        } else if (score === 2) {
+          strengthBar.classList.add("fair");
+          strengthText.textContent = "Fair — add numbers, uppercase letters, or symbols.";
+        } else if (score === 3 || score === 4) {
+          strengthBar.classList.add("good");
+          strengthText.textContent = "Good password strength.";
+        } else {
+          strengthBar.classList.add("strong");
+          strengthText.textContent = "Strong password.";
+        }
+      });
+    }
+
+    // Prevent accidental double submissions
+    const signupForm = document.getElementById("signupForm");
+    const submitBtn = document.getElementById("signupSubmitBtn");
+    if (signupForm && submitBtn) {
+      signupForm.addEventListener("submit", () => {
+        if (!signupForm.checkValidity()) return;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML =
+          '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Creating account...';
       });
     }
   });

@@ -27,12 +27,19 @@
             <div class="auth-form-inner">
               <div class="mb-4">
                 <h1 class="h2 fw-semibold mb-1">Sign in</h1>
-                <p class="text-muted small mb-0">Enter your credentials to continue exploring Wanderlust.</p>
+                <p class="text-muted small mb-0">Enter your username or email to continue exploring Wanderlust.</p>
               </div>
 
-              <form action="/login" method="post" class="needs-validation" novalidate>
+              <% if (typeof authContext !== "undefined" && authContext) { %>
+                <div class="auth-context-banner mb-3" role="status">
+                  <i class="bi bi-info-circle" aria-hidden="true"></i>
+                  <span><%= authContext %></span>
+                </div>
+              <% } %>
+
+              <form action="/login" method="post" class="needs-validation" id="loginForm" novalidate>
                 <div class="mb-3">
-                  <label for="username" class="form-label">Username</label>
+                  <label for="username" class="form-label">Username or email</label>
                   <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-person" aria-hidden="true"></i></span>
                     <input
@@ -41,11 +48,12 @@
                       name="username"
                       autocomplete="username"
                       class="form-control"
-                      placeholder="Enter your username"
+                      placeholder="username or name@example.com"
+                      value="<%= typeof rememberedUsername !== 'undefined' ? rememberedUsername : '' %>"
                       required
                     />
                   </div>
-                  <div class="invalid-feedback">Please enter your username.</div>
+                  <div class="invalid-feedback">Please enter your username or email address.</div>
                 </div>
 
                 <div class="mb-3">
@@ -74,6 +82,13 @@
                   <div class="invalid-feedback">Please enter your password.</div>
                 </div>
 
+                <div class="form-check mb-3">
+                  <input class="form-check-input" type="checkbox" id="rememberMe" name="rememberMe" value="1" checked />
+                  <label class="form-check-label small text-muted" for="rememberMe">
+                    Keep me signed in for 7 days
+                  </label>
+                </div>
+
                 <!-- 1-Click Demo Login Helper -->
                 <div class="demo-login-box mt-3 text-center">
                   <span class="x-small text-muted text-uppercase fw-bold d-block mb-2">Quick Demo Login</span>
@@ -88,8 +103,9 @@
                 </div>
 
                 <div class="d-grid mt-4">
-                  <button type="submit" class="btn btn-brand-primary py-3">
-                    <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Sign In
+                  <button type="submit" class="btn btn-brand-primary py-3" id="loginSubmitBtn">
+                    <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+                    <span>Sign In</span>
                   </button>
                 </div>
               </form>
@@ -140,6 +156,18 @@
         usernameInput.value = "traveler_alex";
         pwInput.value = "wanderlust123";
         usernameInput.focus();
+      });
+    }
+
+    // Prevent accidental double submissions (protects rate limit quota)
+    const loginForm = document.getElementById("loginForm");
+    const submitBtn = document.getElementById("loginSubmitBtn");
+    if (loginForm && submitBtn) {
+      loginForm.addEventListener("submit", () => {
+        if (!loginForm.checkValidity()) return;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML =
+          '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Signing in...';
       });
     }
   });
