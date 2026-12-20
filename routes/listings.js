@@ -5,6 +5,7 @@ const { isLoggedin, isOwner } = require("../middleware.js");
 const WrapAsync = require("../utils/WrapAsync");
 const multer = require("multer");
 const { storage } = require("../cloudConfig.js");
+const { rateLimit } = require("express-rate-limit");
 
 
 const upload = multer({ storage });
@@ -18,6 +19,15 @@ router.route("/").get(WrapAsync(listingsController.index)).post(
 );
 // Keep existing search links working through the browse handler.
 router.get("/search", WrapAsync(listingsController.index));
+router.post("/ai-search", rateLimit({
+  windowMs: 60_000,
+  limit: 5,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  handler: (_req, res) => res.status(429).render("error.ejs", {
+    err: { message: "Too many AI searches. Wait a minute and try again." },
+  }),
+}), WrapAsync(listingsController.aiSearch));
 // New route
 router.get("/new", isLoggedin, listingsController.renderNewForm);
 

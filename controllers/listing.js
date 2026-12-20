@@ -9,6 +9,8 @@ const ExpressError = require("../utils/ExpressError");
 const { listingSchema } = require("../schema.js");
 const { cloudinary } = require("../cloudConfig.js");
 const amenityOptions = require("../utils/amenities");
+const { parseDate, stayNights } = require("../utils/bookingDates");
+const { interpretStaySearch, MAX_PROMPT_LENGTH } = require("../utils/geminiStaySearch");
 
 
 const categoryKeywordMap = {
@@ -44,14 +46,42 @@ function parsePrice(value) {
 }
 
 const listingsController = {
+  aiSearch: async (req, res) => {
+    const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
+    const fail = (message) => {
+      req.flash("error", message);
+      return res.redirect(303, "/listings#aiStaySearch");
+    };
+    if (!prompt || prompt.length > MAX_PROMPT_LENGTH) return fail("Enter a stay description of 1–400 characters.");
+    if (!process.env.GEMINI_API_KEY?.trim()) return fail("AI search is unavailable until Gemini is configured.");
+
+    let filters;
+    try {
+      filters = await interpretStaySearch(prompt, Object.keys(categoryKeywordMap));
+    } catch (error) {
+      console.warn("Gemini stay search failed:", error.message.startsWith("Gemini returned HTTP ") ? error.message : error.name);
+      return fail("AI search is temporarily unavailable. Try again or use the listing filters below.");
+    }
+    const params = new URLSearchParams();
+    for (const [name, value] of Object.entries(filters)) {
+      if (value != null && value !== "") params.set(name, value);
+    }
+    if (!params.size) return fail("No search filters were found. Try adding a destination, dates, or a nightly budget.");
+    req.flash("success", "Review the filters Gemini found and adjust them as needed.");
+    return res.redirect(303, `/listings?${params}#browseFilters`);
+  },
+
   index: async (req, res) => {
-    const { search, category, sort, minPrice, maxPrice, page } = req.query;
+    const { search, category, sort, minPrice, maxPrice, checkIn, checkOut, guests, page } = req.query;
     const filters = {
       search: typeof search === "string" ? search.trim().slice(0, 120) : "",
       category: typeof category === "string" ? category.trim().toLowerCase().slice(0, 50) : "",
       sort: typeof sort === "string" && Object.hasOwn(sortOptions, sort) ? sort : "featured",
       minPrice: parsePrice(minPrice),
       maxPrice: parsePrice(maxPrice),
+      checkIn: Number.isFinite(parseDate(checkIn)) ? checkIn : "",
+      checkOut: Number.isFinite(parseDate(checkOut)) ? checkOut : "",
+      guests: typeof guests === "string" && /^[1-9]\d*$/.test(guests) ? guests : "",
     };
     const activeCategory = filters.category || "all";
     const conditions = [];
@@ -81,12 +111,25 @@ const listingsController = {
     if (filters.minPrice !== null) price.$gte = filters.minPrice;
     if (filters.maxPrice !== null) price.$lte = filters.maxPrice;
     if (Object.keys(price).length) conditions.push({ price });
-    const match = conditions.length ? { $and: conditions } : {};
-
     const invalidRange = filters.minPrice !== null && filters.maxPrice !== null
       && filters.minPrice > filters.maxPrice;
-    const filterError = invalidRange ? "Minimum price must be at most the maximum price." : "";
-    const total = invalidRange ? 0 : await Listing.countDocuments(match);
+    const hasDates = checkIn !== undefined && checkIn !== "" || checkOut !== undefined && checkOut !== "";
+    let filterError = invalidRange ? "Minimum price must be at most the maximum price." : "";
+    if (!filterError && hasDates && !stayNights(filters.checkIn, filters.checkOut).length) {
+      filterError = `Choose valid check-in and checkout dates for a stay of 1–${maxNights} nights.`;
+    }
+    if (!filterError && guests && !["1", "2", "3", "4"].includes(filters.guests)) {
+      filterError = "Wanderlust supports stays of 1 to 4 guests.";
+    }
+    if (!filterError && hasDates) {
+      const unavailable = await Booking.distinct("listing", {
+        status: "confirmed", checkIn: { $lt: filters.checkOut }, checkOut: { $gt: filters.checkIn },
+      });
+      if (unavailable.length) conditions.push({ _id: { $nin: unavailable } });
+      conditions.push({ owner: { $type: "objectId" } });
+    }
+    const match = conditions.length ? { $and: conditions } : {};
+    const total = filterError ? 0 : await Listing.countDocuments(match);
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
     const requestedPage = typeof page === "string" && /^\d+$/.test(page) ? Number(page) : 1;
     const currentPage = Math.min(Math.max(requestedPage, 1), totalPages);
@@ -134,8 +177,15 @@ const listingsController = {
       return query ? "/listings?" + query : "/listings";
     };
 
+    const stayParams = new URLSearchParams();
+    for (const name of ["checkIn", "checkOut", "guests"]) {
+      if (filters[name]) stayParams.set(name, filters[name]);
+    }
     res.render("listings/index.ejs", {
       allListing, filters, activeCategory, browseUrl, filterError, total, totalPages, currentPage, offset,
+      stayQuery: stayParams.size ? `?${stayParams}#bookingCard` : "",
+      aiSearchEnabled: Boolean(process.env.GEMINI_API_KEY?.trim()),
+      bookingToday: today(),
     });
   },
 
@@ -179,6 +229,8 @@ const listingsController = {
     }
 
     const bookingToday = today();
+    const { checkIn, checkOut, guests } = req.query;
+    const hasSelectedDates = stayNights(checkIn, checkOut).length > 0;
     const bookedStays = await Booking.find({
       listing: listing._id, status: "confirmed", checkOut: { $gt: bookingToday },
     }).select("checkIn checkOut -_id").sort({ checkIn: 1 }).lean();
@@ -186,6 +238,9 @@ const listingsController = {
     res.render("listings/show.ejs", {
       listing,
       bookingToday,
+      selectedCheckIn: hasSelectedDates ? checkIn : "",
+      selectedCheckOut: hasSelectedDates ? checkOut : "",
+      selectedGuests: ["1", "2", "3", "4"].includes(guests) ? guests : "2",
       maxNights,
       bookedStays,
       bookingToken: req.session.bookingToken,

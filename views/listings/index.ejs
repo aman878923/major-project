@@ -6,7 +6,7 @@
     <div class="browse-hero-content">
       <h1 id="browseHeading">Find your next stay</h1>
       <form action="/listings" method="get" class="browse-search" role="search" aria-label="Find stays">
-        <% for (const name of ["category", "sort", "minPrice", "maxPrice"]) { %>
+        <% for (const name of ["category", "sort", "minPrice", "maxPrice", "checkIn", "checkOut", "guests"]) { %>
           <% if (filters[name] !== null && filters[name] !== "") { %>
             <input type="hidden" name="<%= name %>" value="<%= filters[name] %>" />
           <% } %>
@@ -95,10 +95,39 @@
   </div>
 </section>
 
-<div class="container mt-3">
+<% if (aiSearchEnabled) { %>
+  <section class="container mt-4" id="aiStaySearch" aria-labelledby="aiStayHeading">
+    <form action="/listings/ai-search" method="post" class="border rounded-4 p-3 p-md-4">
+      <h2 class="h5 mb-3" id="aiStayHeading"><i class="bi bi-stars me-1" aria-hidden="true"></i> AI stay search</h2>
+      <label for="aiStayPrompt" class="visually-hidden">Describe the stay you want</label>
+      <div class="d-flex flex-column flex-sm-row gap-2">
+        <input type="text" id="aiStayPrompt" name="prompt" class="form-control" maxlength="400"
+          placeholder="Mountain stay under ₹5,000 per night for two next weekend" aria-describedby="aiStayHelp" required>
+        <button class="btn btn-brand-primary text-nowrap" type="submit">Search with AI</button>
+      </div>
+      <p class="form-text mb-0" id="aiStayHelp">Your description is sent to Google Gemini to suggest search filters.</p>
+    </form>
+  </section>
+<% } %>
+
+<div class="container mt-3" id="browseFilters">
   <form action="/listings" method="get" class="browse-filters row g-3 align-items-end" aria-label="Filter listings">
     <% if (filters.search) { %><input type="hidden" name="search" value="<%= filters.search %>" /><% } %>
     <% if (activeCategory !== "all") { %><input type="hidden" name="category" value="<%= activeCategory %>" /><% } %>
+    <% if (aiSearchEnabled || filters.checkIn || filters.checkOut || filters.guests) { %>
+      <div class="col-6 col-lg-2">
+        <label for="browseCheckIn" class="form-label small mb-1">Check-in</label>
+        <input id="browseCheckIn" name="checkIn" type="date" min="<%= bookingToday %>" class="form-control" value="<%= filters.checkIn %>">
+      </div>
+      <div class="col-6 col-lg-2">
+        <label for="browseCheckOut" class="form-label small mb-1">Checkout</label>
+        <input id="browseCheckOut" name="checkOut" type="date" min="<%= bookingToday %>" class="form-control" value="<%= filters.checkOut %>">
+      </div>
+      <div class="col-6 col-lg-2">
+        <label for="browseGuests" class="form-label small mb-1">Guests</label>
+        <input id="browseGuests" name="guests" type="number" min="1" max="4" class="form-control" value="<%= filters.guests %>">
+      </div>
+    <% } %>
     <div class="col-6 col-md">
       <label class="form-label small mb-1" for="minPrice">Min. nightly price (?)</label>
       <input class="form-control" id="minPrice" name="minPrice" type="number" min="0" step="any" value="<%= filters.minPrice ?? '' %>" />
@@ -120,7 +149,7 @@
     <div class="col-auto">
       <button type="submit" class="btn btn-brand-primary">Apply filters</button>
     </div>
-    <% if (filters.search || activeCategory !== "all" || filters.minPrice !== null || filters.maxPrice !== null || filters.sort !== "featured") { %>
+    <% if (filters.search || activeCategory !== "all" || filters.minPrice !== null || filters.maxPrice !== null || filters.sort !== "featured" || stayQuery) { %>
       <div class="col-auto"><a href="/listings" class="btn btn-brand-outline">Clear filters</a></div>
     <% } %>
   </form>
@@ -145,7 +174,7 @@
     <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 g-4" id="listingsGrid">
       <% for (let listing of allListing) { %>
       <div class="col listing-item position-relative">
-        <a href="/listings/<%= listing._id %>" class="card-listing-link">
+        <a href="/listings/<%= listing._id %><%= stayQuery %>" class="card-listing-link">
           <div class="property-card">
             <!-- Property Thumbnail -->
             <div class="property-img-wrapper">
@@ -220,7 +249,7 @@
       </div>
       <h2 class="h4 fw-bold mb-2">No stays found</h2>
       <p class="text-muted mb-4">
-        <% if (filters.search || activeCategory !== "all" || filters.minPrice !== null || filters.maxPrice !== null) { %>
+        <% if (filterError || filters.search || activeCategory !== "all" || filters.minPrice !== null || filters.maxPrice !== null || stayQuery) { %>
           Try changing your search or filters.
         <% } else { %>
           No properties have been listed yet. Be the first to host your home!

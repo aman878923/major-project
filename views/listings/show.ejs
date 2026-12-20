@@ -291,20 +291,19 @@
               <div class="row g-0">
                 <div class="col-6 p-2 border-end border-bottom">
                   <label for="bookingCheckin" class="form-label x-small text-muted text-uppercase fw-bold mb-0">Check-in</label>
-                  <input type="date" id="bookingCheckin" name="checkIn" min="<%= bookingToday %>" required class="form-control border-0 p-0 bg-transparent" />
+                  <input type="date" id="bookingCheckin" name="checkIn" min="<%= bookingToday %>" value="<%= selectedCheckIn %>" required class="form-control border-0 p-0 bg-transparent" />
                 </div>
                 <div class="col-6 p-2 border-bottom">
                   <label for="bookingCheckout" class="form-label x-small text-muted text-uppercase fw-bold mb-0">Check-out</label>
-                  <input type="date" id="bookingCheckout" name="checkOut" required class="form-control border-0 p-0 bg-transparent" />
+                  <input type="date" id="bookingCheckout" name="checkOut" value="<%= selectedCheckOut %>" required class="form-control border-0 p-0 bg-transparent" />
                 </div>
               </div>
               <div class="p-2">
                 <label for="bookingGuests" class="form-label x-small text-muted text-uppercase fw-bold mb-0">Guests</label>
                 <select id="bookingGuests" name="guests" class="form-select border-0 p-0 shadow-none bg-transparent">
-                  <option value="1">1 guest</option>
-                  <option value="2" selected>2 guests</option>
-                  <option value="3">3 guests</option>
-                  <option value="4">4 guests</option>
+                  <% for (const count of ["1", "2", "3", "4"]) { %>
+                    <option value="<%= count %>" <%= selectedGuests === count ? "selected" : "" %>><%= count %> <%= count === "1" ? "guest" : "guests" %></option>
+                  <% } %>
                 </select>
               </div>
             </div>
