@@ -71,3 +71,59 @@ module.exports.signupSchema = joi.object({
     "any.required": "Password is required.",
   }),
 });
+
+const emailField = joi.string().trim().lowercase().email().max(254).required().messages({
+  "string.email": "Please enter a valid email address.",
+  "any.required": "Email address is required.",
+});
+
+const passwordField = joi.string().min(8).max(128).required().messages({
+  "string.min": "Password must be at least 8 characters long.",
+  "string.max": "Password must be at most 128 characters long.",
+  "any.required": "Password is required.",
+});
+
+module.exports.forgotPasswordSchema = joi.object({
+  email: emailField,
+});
+
+module.exports.resetPasswordSchema = joi.object({
+  password: passwordField,
+  confirmPassword: joi.any().valid(joi.ref("password")).required().messages({
+    "any.only": "Passwords do not match.",
+    "any.required": "Please confirm your new password.",
+  }),
+});
+
+module.exports.updateEmailSchema = joi.object({
+  email: emailField,
+  currentPassword: joi.string().required().messages({
+    "any.required": "Please enter your current password.",
+    "string.empty": "Please enter your current password.",
+  }),
+});
+
+module.exports.changePasswordSchema = joi.object({
+  currentPassword: joi.string().required().messages({
+    "any.required": "Please enter your current password.",
+    "string.empty": "Please enter your current password.",
+  }),
+  newPassword: passwordField.disallow(joi.ref("currentPassword")).messages({
+    "any.invalid": "New password must be different from your current password.",
+  }),
+  confirmPassword: joi.any().valid(joi.ref("newPassword")).required().messages({
+    "any.only": "New passwords do not match.",
+    "any.required": "Please confirm your new password.",
+  }),
+});
+
+module.exports.deleteAccountSchema = joi.object({
+  currentPassword: joi.string().required().messages({
+    "any.required": "Please enter your current password.",
+    "string.empty": "Please enter your current password.",
+  }),
+  confirmation: joi.string().valid("DELETE").required().messages({
+    "any.only": 'Type DELETE in capital letters to confirm account deletion.',
+    "any.required": 'Type DELETE in capital letters to confirm account deletion.',
+  }),
+});

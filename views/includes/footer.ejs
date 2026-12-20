@@ -36,7 +36,9 @@
         <nav aria-label="Traveler links">
           <a href="/trips" class="footer-link">My trips</a>
           <a href="/booking-notifications" class="footer-link">Notifications</a>
-          <% if (!currUser) { %>
+          <% if (currUser) { %>
+            <a href="/account" class="footer-link">Account settings</a>
+          <% } else { %>
             <a href="/signup" class="footer-link">Sign up</a>
             <a href="/login" class="footer-link">Log in</a>
           <% } %>

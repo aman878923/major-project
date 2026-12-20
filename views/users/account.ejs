@@ -1,0 +1,339 @@
+<% layout("/layouts/boilerplate") %>
+
+<section class="container py-4 py-md-5" style="max-width: 960px;">
+  <div class="page-header-bar">
+    <div>
+      <h1>Account Settings</h1>
+      <p class="text-muted small mb-0 mt-1">Manage your email, password, and account preferences.</p>
+    </div>
+    <a href="/listings" class="btn btn-brand-outline">
+      <i class="bi bi-compass" aria-hidden="true"></i> Explore stays
+    </a>
+  </div>
+
+  <!-- Profile Overview Card -->
+  <div class="soft-card mb-4 d-flex flex-wrap align-items-center justify-content-between gap-4">
+    <div class="d-flex align-items-center gap-3">
+      <span class="user-avatar" style="width: 56px; height: 56px; font-size: 1.35rem;" aria-hidden="true">
+        <%= (user.username || "U").charAt(0).toUpperCase() %>
+      </span>
+      <div>
+        <h2 class="h5 fw-bold mb-0"><%= user.username %></h2>
+        <p class="text-muted small mb-0"><%= user.email %></p>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-3 tabular-nums">
+      <div class="px-3 py-2 rounded-3 border text-center" style="background: var(--surface-muted); min-width: 82px;">
+        <div class="fw-bold fs-5 text-brand"><%= stats.listingCount %></div>
+        <div class="x-small text-muted text-uppercase fw-bold">Listings</div>
+      </div>
+      <div class="px-3 py-2 rounded-3 border text-center" style="background: var(--surface-muted); min-width: 82px;">
+        <div class="fw-bold fs-5 text-brand"><%= stats.tripCount %></div>
+        <div class="x-small text-muted text-uppercase fw-bold">Trips</div>
+      </div>
+      <div class="px-3 py-2 rounded-3 border text-center" style="background: var(--surface-muted); min-width: 82px;">
+        <div class="fw-bold fs-5 text-brand"><%= stats.hostBookingCount %></div>
+        <div class="x-small text-muted text-uppercase fw-bold">Bookings</div>
+      </div>
+      <div class="px-3 py-2 rounded-3 border text-center" style="background: var(--surface-muted); min-width: 82px;">
+        <div class="fw-bold fs-5 text-brand"><%= stats.reviewCount %></div>
+        <div class="x-small text-muted text-uppercase fw-bold">Reviews</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Update Email -->
+    <div class="col-lg-6">
+      <div class="soft-card h-100">
+        <h2 class="h5 fw-bold mb-1 d-flex align-items-center gap-2">
+          <i class="bi bi-envelope text-brand" aria-hidden="true"></i> Update Email
+        </h2>
+        <p class="text-muted small mb-3">Used for signing in and receiving password reset links.</p>
+
+        <form action="/account/email" method="post" class="needs-validation" novalidate>
+          <input type="hidden" name="accountToken" value="<%= accountToken %>" />
+
+          <div class="mb-3">
+            <label for="accountEmail" class="form-label">New Email Address</label>
+            <input
+              type="email"
+              id="accountEmail"
+              name="email"
+              autocomplete="email"
+              class="form-control"
+              value="<%= user.email %>"
+              required
+            />
+            <div class="invalid-feedback">Please enter a valid email address.</div>
+          </div>
+
+          <div class="mb-3">
+            <label for="emailCurrentPassword" class="form-label">Current Password</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-lock" aria-hidden="true"></i></span>
+              <input
+                type="password"
+                id="emailCurrentPassword"
+                name="currentPassword"
+                autocomplete="current-password"
+                class="form-control"
+                placeholder="Confirm with your password"
+                required
+              />
+              <button class="btn toggle-pw-btn" type="button" data-toggle-pw="emailCurrentPassword" aria-label="Show or hide password">
+                <i class="bi bi-eye" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="invalid-feedback">Enter your current password to save email changes.</div>
+          </div>
+
+          <button type="submit" class="btn btn-brand-primary">
+            <i class="bi bi-check2" aria-hidden="true"></i> Save email
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Change Password -->
+    <div class="col-lg-6">
+      <div class="soft-card h-100">
+        <h2 class="h5 fw-bold mb-1 d-flex align-items-center gap-2">
+          <i class="bi bi-shield-lock text-brand" aria-hidden="true"></i> Change Password
+        </h2>
+        <p class="text-muted small mb-3">Choose a strong password that you don&rsquo;t use elsewhere.</p>
+
+        <form action="/account/password" method="post" class="needs-validation" id="changePwForm" novalidate>
+          <input type="hidden" name="accountToken" value="<%= accountToken %>" />
+
+          <div class="mb-3">
+            <label for="currentPassword" class="form-label">Current Password</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-lock" aria-hidden="true"></i></span>
+              <input
+                type="password"
+                id="currentPassword"
+                name="currentPassword"
+                autocomplete="current-password"
+                class="form-control"
+                placeholder="Enter current password"
+                required
+              />
+              <button class="btn toggle-pw-btn" type="button" data-toggle-pw="currentPassword" aria-label="Show or hide current password">
+                <i class="bi bi-eye" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="invalid-feedback">Please enter your current password.</div>
+          </div>
+
+          <div class="mb-3">
+            <label for="newPassword" class="form-label">New Password</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-key" aria-hidden="true"></i></span>
+              <input
+                type="password"
+                id="newPassword"
+                name="newPassword"
+                autocomplete="new-password"
+                class="form-control"
+                placeholder="At least 8 characters"
+                minlength="8"
+                maxlength="128"
+                aria-describedby="newPwStrengthText"
+                required
+              />
+              <button class="btn toggle-pw-btn" type="button" data-toggle-pw="newPassword" aria-label="Show or hide new password">
+                <i class="bi bi-eye" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="pw-strength-meter">
+              <div class="pw-strength-track">
+                <div class="pw-strength-bar" id="newPwStrengthBar"></div>
+              </div>
+              <div class="form-text" id="newPwStrengthText">Minimum 8 characters.</div>
+            </div>
+            <div class="invalid-feedback">Password must be at least 8 characters long.</div>
+          </div>
+
+          <div class="mb-3">
+            <label for="confirmNewPassword" class="form-label">Confirm New Password</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+              <input
+                type="password"
+                id="confirmNewPassword"
+                name="confirmPassword"
+                autocomplete="new-password"
+                class="form-control"
+                placeholder="Re-enter new password"
+                minlength="8"
+                maxlength="128"
+                required
+              />
+              <button class="btn toggle-pw-btn" type="button" data-toggle-pw="confirmNewPassword" aria-label="Show or hide password confirmation">
+                <i class="bi bi-eye" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="invalid-feedback">New passwords must match.</div>
+          </div>
+
+          <button type="submit" class="btn btn-brand-primary">
+            <i class="bi bi-check2-circle" aria-hidden="true"></i> Update password
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Danger Zone: Delete Account -->
+  <div class="soft-card mt-4" style="border-color: var(--danger-border); background: var(--danger-bg);">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div>
+        <h2 class="h5 fw-bold mb-1" style="color: var(--danger-text);">
+          <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i> Delete Account
+        </h2>
+        <p class="small mb-0" style="color: var(--danger-text); opacity: 0.9;">
+          Permanently removes your account, listings (<%= stats.listingCount %>), photos, reviews (<%= stats.reviewCount %>), and cancels upcoming trips. This cannot be undone.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="btn btn-brand-danger"
+        data-bs-toggle="modal"
+        data-bs-target="#deleteAccountModal"
+      >
+        <i class="bi bi-trash" aria-hidden="true"></i> Delete account
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- Delete Account Confirmation Modal -->
+<div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-labelledby="deleteAccountModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border shadow-lg" style="background: var(--surface-card); border-color: var(--border-color) !important;">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fw-bold" id="deleteAccountModalLabel" style="color: var(--danger-text);">
+          <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>Confirm account deletion
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form action="/account/delete" method="post" class="needs-validation" novalidate>
+        <input type="hidden" name="accountToken" value="<%= accountToken %>" />
+        <div class="modal-body p-4">
+          <p class="small text-muted mb-3">
+            This action is <strong>permanent</strong>. Your listings, uploaded photos, and reviews will be deleted, and any upcoming bookings you requested will be cancelled.
+          </p>
+
+          <div class="mb-3">
+            <label for="deleteConfirmation" class="form-label">Type <code>DELETE</code> to confirm</label>
+            <input
+              type="text"
+              id="deleteConfirmation"
+              name="confirmation"
+              class="form-control"
+              placeholder="DELETE"
+              pattern="DELETE"
+              autocomplete="off"
+              required
+            />
+            <div class="invalid-feedback">Please type DELETE in capital letters to confirm.</div>
+          </div>
+
+          <div class="mb-0">
+            <label for="deleteCurrentPassword" class="form-label">Current Password</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-lock" aria-hidden="true"></i></span>
+              <input
+                type="password"
+                id="deleteCurrentPassword"
+                name="currentPassword"
+                autocomplete="current-password"
+                class="form-control"
+                placeholder="Enter your password"
+                required
+              />
+              <button class="btn toggle-pw-btn" type="button" data-toggle-pw="deleteCurrentPassword" aria-label="Show or hide password">
+                <i class="bi bi-eye" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="invalid-feedback">Please enter your current password.</div>
+          </div>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-brand-outline" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-brand-danger">
+            <i class="bi bi-trash" aria-hidden="true"></i> Permanently delete
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const input = document.getElementById(btn.dataset.togglePw);
+        const icon = btn.querySelector("i");
+        if (!input) return;
+        const isPw = input.type === "password";
+        input.type = isPw ? "text" : "password";
+        if (icon) {
+          icon.classList.toggle("bi-eye", !isPw);
+          icon.classList.toggle("bi-eye-slash", isPw);
+        }
+      });
+    });
+
+    const newPw = document.getElementById("newPassword");
+    const confirmPw = document.getElementById("confirmNewPassword");
+    const bar = document.getElementById("newPwStrengthBar");
+    const text = document.getElementById("newPwStrengthText");
+
+    const syncMatch = () => {
+      if (!newPw || !confirmPw) return;
+      if (confirmPw.value && confirmPw.value !== newPw.value) {
+        confirmPw.setCustomValidity("New passwords do not match.");
+      } else {
+        confirmPw.setCustomValidity("");
+      }
+    };
+
+    if (newPw && bar && text) {
+      newPw.addEventListener("input", () => {
+        syncMatch();
+        const val = newPw.value;
+        bar.className = "pw-strength-bar";
+        if (!val) {
+          text.textContent = "Minimum 8 characters.";
+          return;
+        }
+        let score = 0;
+        if (val.length >= 8) score++;
+        if (val.length >= 12) score++;
+        if (/[a-z]/.test(val) && /[A-Z]/.test(val)) score++;
+        if (/\d/.test(val)) score++;
+        if (/[^a-zA-Z0-9]/.test(val)) score++;
+
+        if (val.length < 8 || score <= 1) {
+          bar.classList.add("weak");
+          text.textContent = "Weak — use at least 8 characters.";
+        } else if (score === 2) {
+          bar.classList.add("fair");
+          text.textContent = "Fair — add numbers, uppercase letters, or symbols.";
+        } else if (score <= 4) {
+          bar.classList.add("good");
+          text.textContent = "Good password strength.";
+        } else {
+          bar.classList.add("strong");
+          text.textContent = "Strong password.";
+        }
+      });
+    }
+
+    if (confirmPw) confirmPw.addEventListener("input", syncMatch);
+  });
+</script>

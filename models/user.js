@@ -10,6 +10,14 @@ const userSchema = new Schema({
     lowercase: true,
     trim: true,
   },
+  resetPasswordToken: {
+    type: String,
+    select: false,
+  },
+  resetPasswordExpires: {
+    type: Date,
+    select: false,
+  },
 });
 
 userSchema.plugin(passportLocalMongoose);

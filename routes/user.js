@@ -3,10 +3,12 @@ const router = express.Router({ mergeParams: true });
 const usersController = require("../controllers/users");
 const passport = require("passport");
 const {
+  isLoggedin,
   saveRedirectUrl,
   redirectIfAuthenticated,
   resolveLoginIdentifier,
   verifyLogoutToken,
+  verifyAccountToken,
 } = require("../middleware.js");
 const WrapAsync = require("../utils/WrapAsync");
 const rateLimit = require("express-rate-limit");
@@ -19,7 +21,11 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   handler: (req, res) => {
     req.flash("error", "Too many attempts from this IP. Please try again after 15 minutes.");
-    res.redirect(req.originalUrl.includes("signup") ? "/signup" : "/login");
+    if (req.originalUrl.includes("signup")) return res.redirect("/signup");
+    if (req.originalUrl.includes("forgot-password")) return res.redirect("/forgot-password");
+    if (req.originalUrl.includes("reset-password")) return res.redirect("/forgot-password");
+    if (req.originalUrl.includes("account")) return res.redirect("/account");
+    return res.redirect("/login");
   },
 });
 
@@ -43,5 +49,40 @@ router
   );
 
 router.post("/logout", verifyLogoutToken, usersController.logout);
+
+// Password reset flow
+router
+  .route("/forgot-password")
+  .get(redirectIfAuthenticated, usersController.renderForgotPassword)
+  .post(authLimiter, WrapAsync(usersController.requestPasswordReset));
+
+router
+  .route("/reset-password/:token")
+  .get(redirectIfAuthenticated, WrapAsync(usersController.renderResetPassword))
+  .post(authLimiter, WrapAsync(usersController.resetPassword));
+
+// Account settings
+router.get("/account", isLoggedin, WrapAsync(usersController.renderAccountSettings));
+router.post(
+  "/account/email",
+  isLoggedin,
+  verifyAccountToken,
+  authLimiter,
+  WrapAsync(usersController.updateEmail)
+);
+router.post(
+  "/account/password",
+  isLoggedin,
+  verifyAccountToken,
+  authLimiter,
+  WrapAsync(usersController.changePassword)
+);
+router.post(
+  "/account/delete",
+  isLoggedin,
+  verifyAccountToken,
+  authLimiter,
+  WrapAsync(usersController.deleteAccount)
+);
 
 module.exports = router;

@@ -3,7 +3,7 @@ const Review = require("./models/review");
 const User = require("./models/user");
 const ExpressError = require("./utils/ExpressError");
 
-const BLOCKED_REDIRECT_PREFIXES = ["/login", "/signup", "/logout"];
+const BLOCKED_REDIRECT_PREFIXES = ["/login", "/signup", "/logout", "/forgot-password", "/reset-password"];
 
 module.exports.sanitizeRedirectUrl = (rawUrl) => {
   if (typeof rawUrl !== "string") return "/listings";
@@ -33,6 +33,7 @@ module.exports.getAuthContextMessage = (rawUrl) => {
   if (rawUrl.startsWith("/hosting/availability")) return "Sign in to manage your availability calendar.";
   if (rawUrl.startsWith("/hosting/bookings")) return "Sign in to manage your host bookings.";
   if (rawUrl.startsWith("/booking-notifications")) return "Sign in to view your booking notifications.";
+  if (rawUrl.startsWith("/account")) return "Sign in to manage your account settings.";
   return null;
 };
 
@@ -82,6 +83,13 @@ module.exports.verifyLogoutToken = (req, res, next) => {
   }
   if (!req.session.bookingToken || req.body?.logoutToken !== req.session.bookingToken) {
     return next(new ExpressError(403, "Your logout form has expired. Reload the page and try again."));
+  }
+  next();
+};
+
+module.exports.verifyAccountToken = (req, res, next) => {
+  if (!req.session.bookingToken || req.body?.accountToken !== req.session.bookingToken) {
+    return next(new ExpressError(403, "This account form has expired. Reload the page and try again."));
   }
   next();
 };
