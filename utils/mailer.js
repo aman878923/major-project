@@ -7,9 +7,24 @@ function getGmailCredentials() {
   return { user, pass };
 }
 
-function isMailConfigured() {
+function getResendApiKey() {
+  return process.env.RESEND_API_KEY?.trim() || "";
+}
+
+function getBrevoApiKey() {
+  return process.env.BREVO_API_KEY?.trim() || "";
+}
+
+function getActiveProvider() {
+  if (getBrevoApiKey()) return "brevo";
+  if (getResendApiKey()) return "resend";
   const { user, pass } = getGmailCredentials();
-  return Boolean(user && pass);
+  if (user && pass) return "gmail";
+  return null;
+}
+
+function isMailConfigured() {
+  return Boolean(getActiveProvider());
 }
 
 function escapeHtml(value) {
@@ -21,22 +36,23 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
-function createTransporter() {
-  const { user, pass } = getGmailCredentials();
-  if (!user || !pass) {
-    throw new Error("Gmail SMTP credentials (GMAIL_USER, GMAIL_APP_PASSWORD) are not configured.");
+function parseFromAddress(rawFrom, fallbackEmail) {
+  const value = (rawFrom || "").trim();
+  if (!value) return { name: "Wanderlust", email: fallbackEmail };
+  const match = value.match(/^(?:"?([^"<]+)"?\s*)?<([^>]+)>$/);
+  if (match) {
+    return {
+      name: (match[1] || "Wanderlust").trim(),
+      email: match[2].trim(),
+    };
   }
-  return nodemailer.createTransport({
-    service: "gmail",
-    auth: { user, pass },
-  });
+  return { name: "Wanderlust", email: value };
 }
 
-async function sendPasswordResetEmail({ to, username, resetUrl, expiresMinutes = 60 }) {
-  const { user } = getGmailCredentials();
-  const from = process.env.MAIL_FROM?.trim() || `"Wanderlust" <${user}>`;
+function buildResetEmailContent({ username, resetUrl, expiresMinutes }) {
   const safeUser = escapeHtml(username || "there");
   const safeUrl = escapeHtml(resetUrl);
+  const subject = "Reset your Wanderlust password";
 
   const text = [
     `Hi ${username || "there"},`,
@@ -82,14 +98,88 @@ async function sendPasswordResetEmail({ to, username, resetUrl, expiresMinutes =
   </body>
 </html>`.trim();
 
-  const transporter = createTransporter();
-  await transporter.sendMail({
-    from,
-    to,
-    subject: "Reset your Wanderlust password",
-    text,
-    html,
-  });
+  return { subject, text, html };
 }
 
-module.exports = { isMailConfigured, sendPasswordResetEmail };
+async function sendViaBrevo({ to, subject, text, html }) {
+  const apiKey = getBrevoApiKey();
+  const { user } = getGmailCredentials();
+  const sender = parseFromAddress(process.env.MAIL_FROM, user);
+  if (!sender.email) {
+    throw new Error("Set MAIL_FROM (or GMAIL_USER) to a verified sender email for Brevo.");
+  }
+
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "api-key": apiKey,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      sender,
+      to: [{ email: to }],
+      subject,
+      htmlContent: html,
+      textContent: text,
+    }),
+  });
+
+  if (!response.ok) {
+    const body = await response.text().catch(() => "");
+    throw new Error(`Brevo API error (${response.status}): ${body || response.statusText}`);
+  }
+}
+
+async function sendViaResend({ to, subject, text, html }) {
+  const apiKey = getResendApiKey();
+  const from = process.env.MAIL_FROM?.trim() || "Wanderlust <onboarding@resend.dev>";
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ from, to: [to], subject, html, text }),
+  });
+
+  if (!response.ok) {
+    const body = await response.text().catch(() => "");
+    throw new Error(`Resend API error (${response.status}): ${body || response.statusText}`);
+  }
+}
+
+async function sendViaGmailSmtp({ to, subject, text, html }) {
+  const { user, pass } = getGmailCredentials();
+  const from = process.env.MAIL_FROM?.trim() || `"Wanderlust" <${user}>`;
+  const port = Number(process.env.SMTP_PORT) || 465;
+
+  const transporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST?.trim() || "smtp.gmail.com",
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+    family: 4, // avoid IPv6 hang on some hosts
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
+  });
+
+  await transporter.sendMail({ from, to, subject, text, html });
+}
+
+async function sendPasswordResetEmail({ to, username, resetUrl, expiresMinutes = 60 }) {
+  const provider = getActiveProvider();
+  if (!provider) {
+    throw new Error("Email delivery is not configured (set BREVO_API_KEY, RESEND_API_KEY, or GMAIL_USER + GMAIL_APP_PASSWORD).");
+  }
+
+  const content = buildResetEmailContent({ username, resetUrl, expiresMinutes });
+
+  if (provider === "brevo") return sendViaBrevo({ to, ...content });
+  if (provider === "resend") return sendViaResend({ to, ...content });
+  return sendViaGmailSmtp({ to, ...content });
+}
+
+module.exports = { isMailConfigured, getActiveProvider, sendPasswordResetEmail };
