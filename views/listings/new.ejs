@@ -141,6 +141,7 @@
             </div>
           </fieldset>
 
+          <%- include("../includes/listing-location", { property: null }) %>
           <%- include("../includes/amenity-fields", { amenityOptions, selectedAmenities: [] }) %>
 
           <%- include("../includes/listing-editor", { property: null, photos: [] }) %>

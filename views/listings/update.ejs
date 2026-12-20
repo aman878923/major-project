@@ -150,6 +150,7 @@
             </div>
           </fieldset>
 
+          <%- include("../includes/listing-location", { property: listing }) %>
           <%- include("../includes/amenity-fields", { amenityOptions, selectedAmenities: listing.amenities || [] }) %>
 
           <%- include("../includes/listing-editor", { property: listing, photos }) %>

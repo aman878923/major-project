@@ -7,6 +7,7 @@ const multer = require("multer");
 const { storage } = require("../cloudConfig.js");
 const { rateLimit } = require("express-rate-limit");
 const { MAX_PHOTOS } = require("../utils/listingPhotos");
+const searchPlaces = require("../controllers/placeSearch");
 
 
 const upload = multer({ storage, limits: { fileSize: 8 * 1024 * 1024, files: MAX_PHOTOS } });
@@ -20,6 +21,7 @@ router.route("/").get(WrapAsync(listingsController.index)).post(
 // Keep existing search links working through the browse handler.
 router.get("/search", WrapAsync(listingsController.index));
 router.get("/price-estimate", listingsController.quote);
+router.get("/places", isLoggedin, rateLimit({ windowMs: 60_000, limit: 20 }), WrapAsync(searchPlaces));
 router.post("/ai-search", rateLimit({
   windowMs: 60_000,
   limit: 5,

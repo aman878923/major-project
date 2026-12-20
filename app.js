@@ -63,10 +63,6 @@ const styleSrcUrls = [
   "https://cdnjs.cloudflare.com",
   "https://unpkg.com",
 ];
-const connectSrcUrls = [
-  "https://nominatim.openstreetmap.org",
-  "https://*.tile.openstreetmap.org",
-];
 const fontSrcUrls = [
   "https://fonts.gstatic.com",
   "https://cdnjs.cloudflare.com",
@@ -75,7 +71,7 @@ const fontSrcUrls = [
 const imgSrcUrls = [
   "https://res.cloudinary.com",
   "https://images.unsplash.com",
-  "https://*.tile.openstreetmap.org",
+  "https://tile.openstreetmap.org",
   "https://unpkg.com",
 ];
 
@@ -83,7 +79,7 @@ app.use(
   helmet.contentSecurityPolicy({
     directives: {
       defaultSrc: [],
-      connectSrc: ["'self'", ...connectSrcUrls],
+      connectSrc: ["'self'"],
       scriptSrc: ["'unsafe-inline'", "'self'", ...scriptSrcUrls],
       styleSrc: ["'self'", "'unsafe-inline'", ...styleSrcUrls],
       workerSrc: ["'self'", "blob:"],

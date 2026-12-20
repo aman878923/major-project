@@ -1589,72 +1589,9 @@ a:hover {
   border: 1px solid var(--border-light);
 }
 
-.map-loading-overlay {
-  position: absolute;
-  inset: 0;
-  background: var(--surface-card);
-  opacity: 0.92;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: opacity 0.3s ease;
-}
-
 #map {
   height: 300px;
   width: 100%;
-}
-
-.custom-map-pin {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  background: #215746;
-  color: #ffffff;
-  border-radius: 50% 50% 50% 0;
-  transform: rotate(-45deg);
-  box-shadow: 0 5px 14px rgba(33, 87, 70, 0.45);
-  border: 2.5px solid #ffffff;
-}
-
-.custom-map-pin i {
-  transform: rotate(45deg);
-  font-size: 1rem;
-}
-
-.custom-popup .leaflet-popup-content-wrapper {
-  border-radius: var(--radius-md);
-  padding: 0.35rem;
-  box-shadow: var(--shadow-md);
-  background: var(--surface-card);
-  color: var(--text-main);
-}
-
-.custom-popup .leaflet-popup-tip {
-  background: var(--surface-card);
-}
-
-.custom-popup .leaflet-popup-content {
-  margin: 0.55rem 0.65rem;
-  font-family: var(--font-base);
-}
-
-.popup-card {
-  min-width: 185px;
-}
-
-.popup-card h6 {
-  font-weight: 700;
-  margin-bottom: 0.25rem;
-  color: var(--text-main);
-}
-
-.popup-price {
-  color: var(--primary);
-  font-weight: 700;
 }
 
 .reservation-summary-box {
@@ -1738,6 +1675,12 @@ a:hover {
 .tag-chip:hover .tag-chip-pill {
   border-color: var(--primary);
   transform: translateY(-1px);
+}
+
+.listing-location-map {
+  height: clamp(15rem, 40vw, 23rem);
+  border-radius: var(--radius-lg);
+  isolation: isolate;
 }
 
 .amenity-option-grid {

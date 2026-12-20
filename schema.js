@@ -12,6 +12,9 @@ module.exports.listingSchema = joi.object({
   description: listingText(5000),
   location: listingText(120),
   country: listingText(120),
+  latitude: joi.number().min(-85).max(85).empty(""),
+  longitude: joi.number().min(-180).max(180).empty(""),
+  privateAddress: joi.string().trim().max(350).allow(""),
   price: joi.number().min(0).empty("").when("intent", { is: "draft", otherwise: joi.required() }),
   cleaningFee: joi.number().min(0).precision(2).empty(""),
   maxGuests: joi.number().integer().min(1).max(30).empty(""),
@@ -33,7 +36,7 @@ module.exports.listingSchema = joi.object({
     url: joi.string().uri({ scheme: ["https", "http"] }).allow("", null),
     filename: joi.string().allow("", null),
   },
-});
+}).and("latitude", "longitude");
 
 //validation schema for review
 module.exports.reviewSchema = joi

@@ -29,7 +29,7 @@ module.exports.show = (hosting) => async (req, res) => {
   const role = hosting ? "host" : "guest";
   const bookings = await Booking.find({ [role]: req.user._id, kind: { $ne: "block" } })
     .sort({ checkIn: 1, createdAt: -1 })
-    .populate("listing", "title")
+    .populate("listing", hosting ? "title" : "title +privateAddress")
     .populate(hosting ? "guest" : "host", "username")
     .lean();
 

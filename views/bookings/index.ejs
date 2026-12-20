@@ -99,6 +99,9 @@
               </p>
 
               <p class="fw-bold fs-6 mb-0 tabular-nums text-brand"><%= money.format(booking.total) %> <span class="small fw-normal text-muted">total</span></p>
+              <% if (!hosting && booking.status === "confirmed" && booking.checkOut > today && booking.listing?.privateAddress) { %>
+                <p class="mt-2 mb-0"><strong>Property address</strong><br><%= booking.listing.privateAddress %></p>
+              <% } %>
 
               <% if (booking.subtotal != null && booking.cleaningFee != null) { %>
                 <details class="small mt-2 rounded-3 p-2 border" style="background: var(--surface-muted);">

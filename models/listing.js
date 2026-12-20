@@ -23,6 +23,9 @@ const listingSchema = new Schema({
   cleaningFee: { type: Number, min: 0, default: 0 },
   location: String,
   country: String,
+  latitude: { type: Number, min: -85, max: 85, select: false },
+  longitude: { type: Number, min: -180, max: 180, select: false },
+  privateAddress: { type: String, select: false },
   amenities: {
     type: [String],
     enum: amenityOptions.map(({ id }) => id),

@@ -481,18 +481,14 @@
                 </h3>
                 <p class="text-muted small mb-3"><%= listing.location %>, <%= listing.country %></p>
               </div>
-              <div class="map-wrapper">
-                <div id="map-loading" class="map-loading-overlay">
-                  <div class="spinner-border spinner-border-sm text-brand" role="status"></div>
-                  <span class="ms-2 small text-muted">Pinning location...</span>
+              <% if (mapArea) { %>
+                <div class="map-wrapper">
+                  <div id="map" aria-label="Approximate property location" data-latitude="<%= mapArea[0] %>" data-longitude="<%= mapArea[1] %>"></div>
                 </div>
-                <div id="map"></div>
-              </div>
-              <div class="mt-3 d-flex align-items-center justify-content-between">
-                <small class="text-muted d-inline-flex align-items-center gap-1">
-                  <i class="bi bi-shield-check text-brand" aria-hidden="true"></i> Approximate location
-                </small>
-              </div>
+                <p class="small text-muted mt-3 mb-0"><i class="bi bi-shield-check text-brand me-1" aria-hidden="true"></i> Approximate area</p>
+              <% } else { %>
+                <p class="small text-muted mb-0">A map area has not been set for this listing.</p>
+              <% } %>
             </div>
           </div>
         </div>
@@ -559,101 +555,18 @@
 
 <script>
   document.addEventListener("DOMContentLoaded", function () {
-    const listingLocation = <%- JSON.stringify(listing.location || "") %>;
-    const listingCountry = <%- JSON.stringify(listing.country || "") %>;
-    const listingTitle = <%- JSON.stringify(listing.title || "") %>;
-    const listingPrice = <%- JSON.stringify(listing.price ? listing.price.toLocaleString("en-IN") : "") %>;
-
-    const escapeHtml = (value) => {
-      const div = document.createElement("div");
-      div.textContent = String(value ?? "");
-      return div.innerHTML;
-    };
-
-    const defaultCoords = [20.5937, 78.9629];
-    const map = L.map("map", {
-      zoomControl: true,
-      scrollWheelZoom: false,
-    }).setView(defaultCoords, 5);
-
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
-    }).addTo(map);
-
-    setTimeout(() => map.invalidateSize(), 250);
-
-    const loadingOverlay = document.getElementById("map-loading");
-    const hideLoading = () => {
-      if (loadingOverlay) {
-        loadingOverlay.style.opacity = "0";
-        setTimeout(() => {
-          loadingOverlay.style.display = "none";
-        }, 300);
-      }
-    };
-
-    const customPinIcon = L.divIcon({
-      className: "custom-pin-wrapper",
-      html: '<div class="custom-map-pin"><i class="bi bi-house-door-fill"></i></div>',
-      iconSize: [40, 40],
-      iconAnchor: [20, 40],
-      popupAnchor: [0, -35],
-    });
-
-    const renderLocationOnMap = (lat, lon, zoomLevel = 13) => {
-      map.setView([lat, lon], zoomLevel);
-
-      L.circle([lat, lon], {
-        color: "#215746",
-        fillColor: "#215746",
-        fillOpacity: 0.14,
-        radius: 1200,
-        weight: 1.5,
+    const publicMap = document.getElementById("map");
+    if (publicMap && window.L) {
+      const area = [Number(publicMap.dataset.latitude), Number(publicMap.dataset.longitude)];
+      const map = L.map(publicMap, { scrollWheelZoom: false, maxZoom: 15 }).setView(area, 13);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 15,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       }).addTo(map);
-
-      const marker = L.marker([lat, lon], { icon: customPinIcon }).addTo(map);
-      const popupContent = `
-        <div class="popup-card">
-          <h6>${escapeHtml(listingTitle)}</h6>
-          <p class="mb-1 text-muted small"><i class="bi bi-geo-alt me-1"></i>${escapeHtml(listingLocation)}, ${escapeHtml(listingCountry)}</p>
-          <p class="mb-0 popup-price">&#8377;${escapeHtml(listingPrice)} <span class="text-muted fw-normal small">/ night</span></p>
-        </div>
-      `;
-      marker.bindPopup(popupContent, { className: "custom-popup" }).openPopup();
-      hideLoading();
-    };
-
-    const queries = [];
-    if (listingLocation && listingCountry) queries.push(`${listingLocation}, ${listingCountry}`);
-    if (listingLocation) queries.push(listingLocation);
-    if (listingCountry) queries.push(listingCountry);
-
-    const tryGeocode = async (index) => {
-      if (index >= queries.length) {
-        hideLoading();
-        return;
-      }
-      const query = queries[index];
-      const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`;
-      try {
-        const res = await fetch(url, { headers: { Accept: "application/json" } });
-        const data = await res.json();
-        if (data && data.length > 0) {
-          renderLocationOnMap(parseFloat(data[0].lat), parseFloat(data[0].lon), index === 2 ? 6 : 13);
-        } else {
-          tryGeocode(index + 1);
-        }
-      } catch (err) {
-        console.warn("Geocoding lookup failed for query:", query, err);
-        tryGeocode(index + 1);
-      }
-    };
-
-    if (queries.length > 0) {
-      tryGeocode(0);
-    } else {
-      hideLoading();
+      L.circle(area, {
+        radius: 1200, color: "#215746", fillColor: "#215746", fillOpacity: 0.16, weight: 1.5,
+        interactive: false,
+      }).addTo(map);
     }
 
     // Booking calculator & confirmation modal

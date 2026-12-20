@@ -1,0 +1,30 @@
+<fieldset class="form-section-card" id="listingLocationEditor">
+  <legend class="form-section-legend"><i class="bi bi-pin-map" aria-hidden="true"></i> Map location</legend>
+  <label for="placeSearch" class="form-label">Find a city or neighborhood</label>
+  <div class="input-group mb-2">
+    <input id="placeSearch" class="form-control" type="search" maxlength="120" placeholder="For example, Panaji, India">
+    <button id="findPlace" class="btn btn-brand-outline" type="button">Find place</button>
+  </div>
+  <div id="placeResults" class="list-group mb-2" aria-label="Place matches"></div>
+  <p id="placeStatus" class="form-text mb-2" role="status">Choose a match or click the map. Drag the pin to fine-tune it.</p>
+  <div id="listingPinMap" class="listing-location-map mb-2" aria-label="Property pin editor"></div>
+  <p class="small text-muted mb-3">Public listings show an approximate area. Place data from <a href="https://www.geonames.org/">GeoNames</a>.</p>
+  <details class="mb-3">
+    <summary class="small">Enter coordinates manually</summary>
+    <div class="row g-2 mt-1">
+      <div class="col-6">
+        <label class="form-label small" for="listingLatitude">Latitude</label>
+        <input id="listingLatitude" name="latitude" class="form-control" type="number" step="any" min="-85" max="85" value="<%= property?.latitude ?? '' %>">
+      </div>
+      <div class="col-6">
+        <label class="form-label small" for="listingLongitude">Longitude</label>
+        <input id="listingLongitude" name="longitude" class="form-control" type="number" step="any" min="-180" max="180" value="<%= property?.longitude ?? '' %>">
+      </div>
+    </div>
+  </details>
+  <button id="clearListingPin" class="btn btn-sm btn-brand-outline mb-3" type="button">Clear map pin</button>
+  <label for="privateAddress" class="form-label d-block">Exact address <span class="text-muted small">(optional)</span></label>
+  <textarea id="privateAddress" name="privateAddress" class="form-control" rows="2" maxlength="350" aria-describedby="privateAddressHelp"><%= property?.privateAddress || "" %></textarea>
+  <p class="form-text mb-0" id="privateAddressHelp">Shared with confirmed guests in My Trips.</p>
+</fieldset>
+<script src="/js/listing-location.js" defer></script>

@@ -67,6 +67,10 @@ async function saveListing(req, res, listing) {
     }
     details.category = details.category?.length ? [].concat(details.category) : ["trending"];
     if (req.body.cleaningFee === "") details.cleaningFee = 0;
+    if (req.body.latitude === "" && req.body.longitude === "") {
+      details.latitude = undefined;
+      details.longitude = undefined;
+    }
     for (const key of ["price", "bedrooms", "beds", "bathrooms"]) {
       if (req.body[key] === "") details[key] = undefined;
     }
@@ -300,6 +304,7 @@ const listingsController = {
     let listing = await Listing.findOne(req.listingPreview
       ? { _id: id, owner: req.user._id }
       : { _id: id, status: { $ne: "draft" } })
+      .select("+latitude +longitude")
       .populate({
         path: "reviews",
         populate: {
@@ -331,6 +336,9 @@ const listingsController = {
     }
 
     const bookingToday = today();
+    const mapArea = Number.isFinite(listing.latitude) && Number.isFinite(listing.longitude)
+      ? [listing.latitude, listing.longitude].map((coordinate) => Number(coordinate.toFixed(2)))
+      : null;
     const { checkIn, checkOut, guests } = req.query;
     const hasSelectedDates = stayNights(checkIn, checkOut).length > 0;
     const bookedStays = await Booking.find({
@@ -342,6 +350,7 @@ const listingsController = {
       photos: getPhotos(listing),
       initialQuote: quoteStay(listing.price ?? 0, hasSelectedDates ? stayNights(checkIn, checkOut).length : 3, listing.cleaningFee),
       preview: Boolean(req.listingPreview),
+      mapArea,
       bookingToday,
       selectedCheckIn: hasSelectedDates ? checkIn : "",
       selectedCheckOut: hasSelectedDates ? checkOut : "",
@@ -372,7 +381,8 @@ const listingsController = {
   },
 
   renderEditForm: async (req, res) => {
-    const listing = await Listing.findOne({ _id: req.params.id, owner: req.user._id });
+    const listing = await Listing.findOne({ _id: req.params.id, owner: req.user._id })
+      .select("+latitude +longitude +privateAddress");
     if (!listing) throw new ExpressError(404, "Listing not found");
     res.render("listings/update.ejs", {
       listing, photos: getPhotos(listing), amenityOptions, bookingToken: req.session.bookingToken,
@@ -381,7 +391,8 @@ const listingsController = {
   },
 
   update: async (req, res) => {
-    const listing = await Listing.findOne({ _id: req.params.id, owner: req.user._id });
+    const listing = await Listing.findOne({ _id: req.params.id, owner: req.user._id })
+      .select("+latitude +longitude +privateAddress");
     if (!listing) {
       await destroyPhotos(req.files || []);
       throw new ExpressError(404, "Listing not found");
