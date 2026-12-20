@@ -1,6 +1,8 @@
 // controllers/listings.js
 
 const Listing = require("../models/listing");
+const Booking = require("../models/booking");
+const { today, maxNights } = require("./booking");
 const User = require("../models/user.js");
 const Review = require("../models/review");
 const ExpressError = require("../utils/ExpressError");
@@ -176,8 +178,17 @@ const listingsController = {
       avgRating = (sum / reviewCount).toFixed(2);
     }
 
+    const bookingToday = today();
+    const bookedStays = await Booking.find({
+      listing: listing._id, status: "confirmed", checkOut: { $gt: bookingToday },
+    }).select("checkIn checkOut -_id").lean();
+
     res.render("listings/show.ejs", {
       listing,
+      bookingToday,
+      maxNights,
+      bookedStays,
+      bookingToken: req.session.bookingToken,
       selectedAmenities: amenityOptions.filter(({ id }) => listing.amenities?.includes(id)),
       reviw: reviews,
       owner: listing.owner || { username: "Host" },
@@ -291,6 +302,11 @@ const listingsController = {
       if (delListing.reviews && delListing.reviews.length > 0) {
         await Review.deleteMany({ _id: { $in: delListing.reviews } });
       }
+      await Booking.updateMany({
+        listing: delListing._id,
+        status: { $in: ["pending", "confirmed"] },
+        checkOut: { $gt: today() },
+      }, { $set: { status: "cancelled" } });
       req.flash("success", "listing deleted");
     } else {
       req.flash("error", "listing not found");

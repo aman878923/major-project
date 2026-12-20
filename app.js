@@ -25,6 +25,8 @@ const compression = require("compression");
 const listingsRouter = require("./routes/listings.js");
 const reviewsRouter = require("./routes/review.js");
 const userRouter = require("./routes/user.js");
+const bookingRouter = require("./routes/booking");
+const { randomUUID } = require("node:crypto");
 
 const mongoose = require("mongoose");
 const session = require("express-session");
@@ -163,6 +165,7 @@ app.use((req, res, next) => {
   res.locals.success = req.flash("success");
   res.locals.error = req.flash("error");
   res.locals.currUser = req.user;
+  if (req.user) req.session.bookingToken ||= randomUUID();
   next();
 });
 
@@ -174,6 +177,7 @@ app.get("/health", (req, res) => {
 // Route middleware setup
 app.use("/listings", listingsRouter);
 app.use("/listings/:id/reviews", reviewsRouter);
+app.use("/", bookingRouter);
 app.use("/", userRouter);
 
 // 404 & Error-handling middlewares

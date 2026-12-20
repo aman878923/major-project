@@ -1,4 +1,5 @@
 <% layout("/layouts/boilerplate") %>
+<% const canRequestBooking = currUser && listing.owner && !listing.owner._id.equals(currUser._id); %>
 
 <div class="listing-container">
   <!-- Header Section -->
@@ -280,37 +281,43 @@
               </div>
             </div>
 
-            <!-- Date & Guest Selectors -->
+            <form id="bookingRequestForm" method="post" action="/listings/<%= listing._id %>/bookings"
+                  data-booked-stays="<%= JSON.stringify(bookedStays) %>" data-max-nights="<%= maxNights %>">
+              <% if (canRequestBooking) { %>
+                <input type="hidden" name="bookingToken" value="<%= bookingToken %>">
+                <input type="hidden" name="quotedRate" value="<%= listing.price %>">
+              <% } %>
             <div class="booking-inputs-grid border rounded-3 overflow-hidden mb-3">
               <div class="row g-0">
                 <div class="col-6 p-2 border-end border-bottom">
-                  <label class="form-label x-small text-muted text-uppercase fw-bold mb-0">Check-in</label>
-                  <input type="date" id="bookingCheckin" required class="form-control border-0 p-0 bg-transparent" />
+                  <label for="bookingCheckin" class="form-label x-small text-muted text-uppercase fw-bold mb-0">Check-in</label>
+                  <input type="date" id="bookingCheckin" name="checkIn" min="<%= bookingToday %>" required class="form-control border-0 p-0 bg-transparent" />
                 </div>
                 <div class="col-6 p-2 border-bottom">
-                  <label class="form-label x-small text-muted text-uppercase fw-bold mb-0">Check-out</label>
-                  <input type="date" id="bookingCheckout" required class="form-control border-0 p-0 bg-transparent" />
+                  <label for="bookingCheckout" class="form-label x-small text-muted text-uppercase fw-bold mb-0">Check-out</label>
+                  <input type="date" id="bookingCheckout" name="checkOut" required class="form-control border-0 p-0 bg-transparent" />
                 </div>
               </div>
               <div class="p-2">
-                <label class="form-label x-small text-muted text-uppercase fw-bold mb-0">Guests</label>
-                <select id="bookingGuests" class="form-select border-0 p-0 shadow-none bg-transparent">
+                <label for="bookingGuests" class="form-label x-small text-muted text-uppercase fw-bold mb-0">Guests</label>
+                <select id="bookingGuests" name="guests" class="form-select border-0 p-0 shadow-none bg-transparent">
                   <option value="1">1 guest</option>
                   <option value="2" selected>2 guests</option>
                   <option value="3">3 guests</option>
-                  <option value="4">4+ guests</option>
+                  <option value="4">4 guests</option>
                 </select>
               </div>
             </div>
 
             <!-- Reserve Action Button -->
             <div class="d-grid mb-3">
-              <button class="btn btn-brand-primary py-3 fs-6 fw-bold" id="reserveBtn" type="button">
-                View price estimate
+              <button class="btn btn-brand-primary py-3 fs-6 fw-bold" id="reserveBtn" type="<%= canRequestBooking ? 'submit' : 'button' %>">
+                <%= canRequestBooking ? "Review booking request" : "View price estimate" %>
               </button>
             </div>
+            </form>
 
-            <p class="text-center text-muted small mb-3" id="estimateHelp" aria-live="polite">Estimate only. Availability is unconfirmed.</p>
+            <p class="text-center text-muted small mb-3" id="estimateHelp" aria-live="polite">Your stay is confirmed when the host accepts your request.</p>
 
             <!-- Price Breakdown Calculation Table -->
             <div class="price-breakdown-table small border-top pt-3">
@@ -366,7 +373,7 @@
             <div class="brand-icon-box" style="width: 28px; height: 28px; font-size: 0.9rem;">
               <i class="fa-solid fa-compass"></i>
             </div>
-            <h5 class="modal-title fw-bold" id="reservationModalLabel">Stay estimate</h5>
+            <h5 class="modal-title fw-bold" id="reservationModalLabel"><%= canRequestBooking ? "Review booking request" : "Stay estimate" %></h5>
           </div>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
@@ -396,7 +403,15 @@
 
         </div>
         <div class="modal-footer border-top">
-          <button type="button" class="btn btn-brand-primary" data-bs-dismiss="modal">Done</button>
+          <% if (canRequestBooking) { %>
+            <button type="submit" form="bookingRequestForm" class="btn btn-brand-primary">Request to book</button>
+          <% } else if (!currUser) { %>
+            <a href="/listings/<%= listing._id %>/bookings" class="btn btn-brand-primary">Log in to request</a>
+          <% } else if (listing.owner?._id.equals(currUser._id)) { %>
+            <a href="/hosting/bookings?listing=<%= listing._id %>" class="btn btn-brand-primary">Manage bookings</a>
+          <% } else { %>
+            <button type="button" class="btn btn-brand-primary" data-bs-dismiss="modal">Done</button>
+          <% } %>
         </div>
       </div>
     </div>
@@ -858,32 +873,34 @@
     const calcGrandTotal = document.getElementById("calcGrandTotal");
     const reserveBtn = document.getElementById("reserveBtn");
     const estimateHelp = document.getElementById("estimateHelp");
+    const bookingForm = document.getElementById("bookingRequestForm");
+    const bookedStays = JSON.parse(bookingForm.dataset.bookedStays);
+    const maxNights = Number(bookingForm.dataset.maxNights);
 
     if (checkinInput && checkoutInput) {
-      const today = new Date();
-      const tomorrow = new Date(today);
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      const dayAfter = new Date(today);
-      dayAfter.setDate(dayAfter.getDate() + 4);
-
-      const formatDateForInput = (date) => [
-        date.getFullYear(),
-        String(date.getMonth() + 1).padStart(2, "0"),
-        String(date.getDate()).padStart(2, "0"),
-      ].join("-");
-      checkinInput.min = formatDateForInput(today);
-      checkinInput.value = formatDateForInput(tomorrow);
-      checkoutInput.value = formatDateForInput(dayAfter);
+      const addDays = (value, days) => {
+        const date = new Date(value);
+        date.setUTCDate(date.getUTCDate() + days);
+        return date.toISOString().slice(0, 10);
+      };
+      if (!checkinInput.value) checkinInput.value = addDays(checkinInput.min, 1);
+      if (!checkoutInput.value) checkoutInput.value = addDays(checkinInput.value, 3);
 
       const updateBookingCalculations = () => {
         const d1 = new Date(checkinInput.value);
         const d2 = new Date(checkoutInput.value);
         const nights = (d2 - d1) / (1000 * 60 * 60 * 24);
-        const validDates = checkinInput.checkValidity() && checkoutInput.checkValidity() && nights > 0;
-        if (reserveBtn) reserveBtn.disabled = !validDates;
+        const validDates = checkinInput.checkValidity() && checkoutInput.checkValidity() && nights > 0 && nights <= maxNights;
+        const overlaps = validDates && bookedStays.some((stay) =>
+          stay.checkIn < checkoutInput.value && stay.checkOut > checkinInput.value
+        );
+        reserveBtn.disabled = !validDates || overlaps;
+        const confirmation = overlaps
+          ? "These dates overlap a confirmed stay."
+          : "Your stay is confirmed when the host accepts your request.";
         const help = validDates
-          ? "Estimate only. Availability is unconfirmed."
-          : "Choose a valid check-in date and a later checkout date.";
+          ? confirmation
+          : `Choose a current or future check-in and a stay of 1–${maxNights} nights.`;
         if (estimateHelp.textContent.trim() !== help) estimateHelp.textContent = help;
         if (!validDates) {
           [calcNights, calcBasePrice, calcTax, calcGrandTotal].forEach((element) => {
@@ -895,7 +912,7 @@
         const base = rawListingPrice * nights;
         const fee = 500;
         const tax = Math.round(base * 0.18);
-        const grandTotal = base + fee + tax;
+        const grandTotal = Math.round((base + fee + tax) * 100) / 100;
 
         if (calcNights) calcNights.textContent = nights;
         if (calcBasePrice) calcBasePrice.textContent = "₹" + base.toLocaleString("en-IN");
@@ -905,9 +922,7 @@
 
       const updateCheckoutMinimum = () => {
         if (checkinInput.value) {
-          const nextDay = new Date(checkinInput.value + "T12:00:00");
-          nextDay.setDate(nextDay.getDate() + 1);
-          checkoutInput.min = formatDateForInput(nextDay);
+          checkoutInput.min = addDays(checkinInput.value, 1);
           if (checkoutInput.value < checkoutInput.min) checkoutInput.value = checkoutInput.min;
         }
         updateBookingCalculations();
@@ -917,7 +932,9 @@
       updateCheckoutMinimum();
 
       if (reserveBtn) {
-        reserveBtn.addEventListener("click", () => {
+        reserveBtn.addEventListener("click", (event) => {
+          if (!window.bootstrap?.Modal) return;
+          event.preventDefault();
           const modalDates = document.getElementById("modalDatesText");
           const modalGuests = document.getElementById("modalGuestsText");
           const modalTotal = document.getElementById("modalTotalText");

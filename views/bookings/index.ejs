@@ -1,0 +1,97 @@
+<% layout("/layouts/boilerplate") %>
+<%
+  const title = hosting ? "Host Bookings" : "My Trips";
+  const basePath = hosting ? "/hosting/bookings" : "/trips";
+  const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+  const date = new Intl.DateTimeFormat("en-IN", {
+    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+  });
+  const statusColors = {
+    pending: "warning", confirmed: "success", declined: "danger",
+    withdrawn: "secondary", cancelled: "secondary", expired: "secondary",
+  };
+%>
+
+<section class="container py-5">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <h1 class="fw-bold mb-0"><%= title %></h1>
+    <a class="btn btn-brand-outline" href="<%= hosting ? '/trips' : '/hosting/bookings' %>">
+      <%= hosting ? "My Trips" : "Host Bookings" %>
+    </a>
+  </div>
+  <% if (listings.size > 0) { %>
+    <form action="<%= basePath %>" method="get" class="d-flex flex-wrap align-items-end gap-2 mb-4">
+      <div>
+        <label for="bookingListing" class="form-label">Listing</label>
+        <select class="form-select" id="bookingListing" name="listing">
+          <option value="">All listings</option>
+          <% for (const [id, name] of listings) { %>
+            <option value="<%= id %>" <%= selectedListing === id ? "selected" : "" %>><%= name %></option>
+          <% } %>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-brand-outline">Filter</button>
+    </form>
+  <% } %>
+
+  <% if (Object.values(groups).every((bookings) => !bookings.length)) { %>
+    <div class="border rounded-4 p-4">
+      <p class="mb-0"><%= hosting ? "Booking requests for your listings will appear here." : "You haven’t requested any stays yet." %></p>
+      <% if (!hosting) { %><a class="btn btn-brand-primary mt-3" href="/listings">Explore stays</a><% } %>
+    </div>
+  <% } %>
+
+  <% for (const [heading, bookings] of Object.entries(groups)) { %>
+    <% if (!bookings.length) continue; %>
+    <section class="mb-4">
+      <h2 class="h4 fw-semibold mb-3"><%= heading %></h2>
+      <div class="row g-3">
+        <% for (const booking of bookings) { %>
+          <div class="col-12 col-md-6 col-xl-4">
+            <article class="border rounded-4 p-3 h-100">
+              <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
+                <h3 class="h5 mb-0">
+                  <% if (booking.listing) { %>
+                    <a class="text-reset" href="/listings/<%= booking.listing._id %>"><%= booking.listing.title %></a>
+                  <% } else { %>
+                    <%= booking.listingTitle %>
+                  <% } %>
+                </h3>
+                <span class="badge text-bg-<%= statusColors[booking.status] %> text-capitalize"><%= booking.status %></span>
+              </div>
+              <p class="mb-2">
+                <time datetime="<%= booking.checkIn %>"><%= date.format(new Date(booking.checkIn)) %></time>
+                to <time datetime="<%= booking.checkOut %>"><%= date.format(new Date(booking.checkOut)) %></time>
+              </p>
+              <p class="mb-2">
+                <%= booking.guests %> <%= booking.guests === 1 ? "guest" : "guests" %>
+                <span class="mx-1" aria-hidden="true">&middot;</span>
+                <%= hosting ? "Requested by" : "Hosted by" %>
+                <%= (hosting ? booking.guest : booking.host)?.username || "Unavailable" %>
+              </p>
+              <p class="fw-semibold mb-0"><%= money.format(booking.total) %> total</p>
+              <%
+                const actions = [];
+                if (booking.status === "pending" && hosting) {
+                  actions.push(["accept", "Accept request", "btn-brand-primary"], ["decline", "Decline request", "btn-brand-outline"]);
+                } else if (booking.status === "pending") {
+                  actions.push(["withdraw", "Withdraw request", "btn-brand-outline"]);
+                } else if (booking.status === "confirmed" && booking.checkIn > today) {
+                  actions.push(["cancel", "Cancel stay", "btn-outline-danger"]);
+                }
+              %>
+              <% if (actions.length) { %>
+                <form method="post" class="d-flex flex-wrap gap-2 mt-3">
+                  <input type="hidden" name="bookingToken" value="<%= bookingToken %>">
+                  <% for (const [action, label, style] of actions) { %>
+                    <button type="submit" formaction="<%= basePath %>/<%= booking._id %>/<%= action %>" class="btn btn-sm <%= style %>"><%= label %></button>
+                  <% } %>
+                </form>
+              <% } %>
+            </article>
+          </div>
+        <% } %>
+      </div>
+    </section>
+  <% } %>
+</section>
