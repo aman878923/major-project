@@ -1,6 +1,6 @@
 <% layout("/layouts/boilerplate") %>
 
-<div class="auth-page-wrapper py-5">
+<div class="auth-page-wrapper py-4 py-md-5">
   <div class="container">
     <div class="row justify-content-center">
       <div class="col-xl-10 col-lg-11">
@@ -8,31 +8,38 @@
           <!-- Left Hero Visual Side -->
           <div class="auth-hero-visual d-none d-md-flex">
             <img
-              src="https://images.unsplash.com/photo-1501785888041-af3ef285b470"
-              alt="Start Your Journey"
+              src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=1200&auto=format&fit=crop"
+              alt="Scenic mountain lake landscape"
               class="auth-hero-img"
             />
             <div class="auth-hero-overlay"></div>
+            <div class="auth-hero-copy">
+              <span class="hero-eyebrow mb-3">
+                <i class="fa-solid fa-compass" aria-hidden="true"></i> Wanderlust
+              </span>
+              <h2>Start discovering places worth remembering.</h2>
+              <p>Create your free account to request bookings, leave reviews, or list your own home.</p>
+            </div>
           </div>
 
           <!-- Right Auth Form Side -->
           <div class="auth-form-side">
             <div class="auth-form-inner">
-              <div class="auth-brand-header mb-4">
-                <h1 class="h3 fw-bold mb-2">Create an account</h1>
+              <div class="mb-4">
+                <h1 class="h2 fw-semibold mb-1">Create an account</h1>
+                <p class="text-muted small mb-0">Join a community of thoughtful travelers and hosts.</p>
               </div>
 
-              <!-- Signup Form -->
               <form action="/signup" method="post" class="needs-validation" novalidate>
-                <!-- Username -->
                 <div class="mb-3">
                   <label for="username" class="form-label">Username</label>
                   <div class="input-group">
-                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                    <span class="input-group-text"><i class="bi bi-person" aria-hidden="true"></i></span>
                     <input
                       type="text"
                       id="username"
-                      name="username" autocomplete="username"
+                      name="username"
+                      autocomplete="username"
                       class="form-control"
                       placeholder="Choose a username"
                       required
@@ -41,15 +48,15 @@
                   <div class="invalid-feedback">Please choose a username.</div>
                 </div>
 
-                <!-- Email -->
                 <div class="mb-3">
                   <label for="email" class="form-label">Email Address</label>
                   <div class="input-group">
-                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                    <span class="input-group-text"><i class="bi bi-envelope" aria-hidden="true"></i></span>
                     <input
                       type="email"
                       id="email"
-                      name="email" autocomplete="email"
+                      name="email"
+                      autocomplete="email"
                       class="form-control"
                       placeholder="name@example.com"
                       required
@@ -58,39 +65,43 @@
                   <div class="invalid-feedback">Please enter a valid email address.</div>
                 </div>
 
-                <!-- Password -->
                 <div class="mb-3">
                   <label for="password" class="form-label">Password</label>
                   <div class="input-group">
-                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                    <span class="input-group-text"><i class="bi bi-lock" aria-hidden="true"></i></span>
                     <input
                       type="password"
                       id="password"
-                      name="password" autocomplete="new-password"
+                      name="password"
+                      autocomplete="new-password"
                       class="form-control"
                       placeholder="Create a strong password"
                       required
                     />
-                    <button class="btn btn-outline-secondary toggle-pw-btn" type="button" id="togglePasswordBtn" title="Show/Hide password">
-                      <i class="bi bi-eye" id="togglePasswordIcon"></i>
+                    <button
+                      class="btn toggle-pw-btn"
+                      type="button"
+                      id="togglePasswordBtn"
+                      title="Show or hide password"
+                      aria-label="Show or hide password"
+                    >
+                      <i class="bi bi-eye" id="togglePasswordIcon" aria-hidden="true"></i>
                     </button>
                   </div>
                   <div class="invalid-feedback">Please enter a password.</div>
                 </div>
 
-                <!-- Submit Button -->
                 <div class="d-grid mt-4">
                   <button type="submit" class="btn btn-brand-primary py-3">
-                    <i class="bi bi-person-check-fill me-1"></i> Register Account
+                    <i class="bi bi-person-check" aria-hidden="true"></i> Register Account
                   </button>
                 </div>
               </form>
 
-              <!-- Footer Redirect -->
-              <div class="auth-switch-box text-center mt-4 pt-3 border-top">
+              <div class="text-center mt-4 pt-3 border-top">
                 <p class="text-muted small mb-0">
                   Already have an account?
-                  <a href="/login" class="fw-bold text-danger">Sign In here</a>
+                  <a href="/login" class="fw-bold text-brand">Sign in here</a>
                 </p>
               </div>
             </div>
@@ -100,87 +111,6 @@
     </div>
   </div>
 </div>
-
-<style>
-  .auth-split-card {
-    background: var(--surface-card);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-xl);
-    overflow: hidden;
-    box-shadow: var(--shadow-lg);
-    display: flex;
-    min-height: 540px;
-  }
-
-  .auth-hero-visual {
-    flex: 1.1;
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-  }
-
-  .auth-hero-img {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .auth-hero-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: linear-gradient(to top, rgba(15, 23, 42, 0.88) 0%, rgba(15, 23, 42, 0.2) 60%);
-  }
-
-  .auth-form-side {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    padding: 3rem 2.5rem;
-  }
-
-  .auth-form-inner {
-    width: 100%;
-  }
-
-  .input-group-text {
-    background: var(--surface-hover);
-    border: 1.5px solid var(--border-color);
-    border-right: none;
-    color: var(--text-muted);
-    border-radius: var(--radius-md) 0 0 var(--radius-md) !important;
-  }
-
-  .input-group .form-control {
-    border-radius: 0 var(--radius-md) var(--radius-md) 0 !important;
-  }
-
-  .toggle-pw-btn {
-    border: 1.5px solid var(--border-color);
-    border-left: none;
-    background: var(--surface-hover);
-    color: var(--text-muted);
-    border-radius: 0 var(--radius-md) var(--radius-md) 0 !important;
-  }
-
-  .toggle-pw-btn:hover {
-    background: var(--surface-card);
-    color: var(--primary);
-  }
-
-  @media (max-width: 768px) {
-    .auth-form-side {
-      padding: 2rem 1.5rem;
-    }
-  }
-</style>
 
 <script>
   document.addEventListener("DOMContentLoaded", () => {

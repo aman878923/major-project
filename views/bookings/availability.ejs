@@ -1,81 +1,139 @@
 <% layout("/layouts/boilerplate") %>
 <% const path = "/hosting/availability"; %>
-<section class="container py-5">
-  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-    <h1 class="fw-bold mb-0">Availability Calendar</h1>
-    <a href="/hosting/bookings" class="btn btn-brand-outline">Host Bookings</a>
+
+<section class="container py-4 py-md-5">
+  <div class="page-header-bar">
+    <div>
+      <h1>Availability Calendar</h1>
+      <p class="text-muted small mb-0 mt-1">View confirmed bookings and block off nights when your place isn&rsquo;t available.</p>
+    </div>
+    <a href="/hosting/bookings" class="btn btn-brand-outline">
+      <i class="bi bi-calendar-check" aria-hidden="true"></i> Host Bookings
+    </a>
   </div>
+
   <% if (!selected) { %>
-    <p>Add a listing to manage its availability.</p>
-    <a href="/listings/new" class="btn btn-brand-primary">Host a Home</a>
+    <div class="empty-state-box">
+      <div class="empty-icon-wrapper">
+        <i class="bi bi-calendar3" aria-hidden="true"></i>
+      </div>
+      <h2 class="h4 fw-bold mb-2">No listings yet</h2>
+      <p class="text-muted mb-4">Add a listing first to manage its calendar and block unavailable dates.</p>
+      <a href="/listings/new" class="btn btn-brand-primary">
+        <i class="bi bi-plus-circle" aria-hidden="true"></i> Host a Home
+      </a>
+    </div>
   <% } else { %>
-    <form method="get" action="<%= path %>" class="d-flex flex-wrap gap-2 align-items-end mb-4">
-      <div>
-        <label for="calendarListing" class="form-label">Listing</label>
+    <form method="get" action="<%= path %>" class="soft-card d-flex flex-wrap gap-2 align-items-end mb-4 py-3">
+      <div class="flex-grow-1" style="max-width: 24rem;">
+        <label for="calendarListing" class="form-label small mb-1">Listing</label>
         <select id="calendarListing" class="form-select" name="listing">
           <% for (const listing of listings) { %>
             <option value="<%= listing._id %>" <%= listing._id.equals(selected._id) ? "selected" : "" %>><%= listing.title %></option>
           <% } %>
         </select>
       </div>
-      <input type="hidden" name="month" value="<%= month %>">
-      <button class="btn btn-brand-outline">View calendar</button>
+      <input type="hidden" name="month" value="<%= month %>" />
+      <button class="btn btn-brand-primary">View calendar</button>
     </form>
+
     <div class="row g-4">
       <div class="col-lg-8">
-        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
-          <% if (previousMonth) { %>
-            <a class="btn btn-sm btn-brand-outline" href="<%= path %>?listing=<%= selected._id %>&amp;month=<%= previousMonth %>">Previous</a>
-          <% } %>
-          <h2 class="h4 mb-0" id="calendarMonth"><%= monthLabel %></h2>
-          <% if (nextMonth) { %>
-            <a class="btn btn-sm btn-brand-outline" href="<%= path %>?listing=<%= selected._id %>&amp;month=<%= nextMonth %>">Next</a>
-          <% } %>
-        </div>
-        <div class="table-responsive">
-          <table class="table table-bordered text-center align-middle" aria-labelledby="calendarMonth">
-            <thead><tr>
-              <% for (const weekday of weekdays) { %><th scope="col"><%= weekday %></th><% } %>
-            </tr></thead>
-            <tbody>
-              <% for (let index = 0; index < days.length; index += 7) { %>
+        <div class="calendar-card">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <% if (previousMonth) { %>
+              <a class="btn btn-sm btn-brand-outline rounded-pill" href="<%= path %>?listing=<%= selected._id %>&amp;month=<%= previousMonth %>">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i> Previous
+              </a>
+            <% } else { %>
+              <span></span>
+            <% } %>
+            <h2 class="h5 fw-bold mb-0" id="calendarMonth"><%= monthLabel %></h2>
+            <% if (nextMonth) { %>
+              <a class="btn btn-sm btn-brand-outline rounded-pill" href="<%= path %>?listing=<%= selected._id %>&amp;month=<%= nextMonth %>">
+                Next <i class="bi bi-chevron-right" aria-hidden="true"></i>
+              </a>
+            <% } else { %>
+              <span></span>
+            <% } %>
+          </div>
+
+          <div class="calendar-legend mb-3 pb-2 border-bottom">
+            <span><span class="legend-dot" style="background: var(--surface-muted); border: 1px solid var(--border-color);"></span>Available</span>
+            <span><span class="legend-dot" style="background: var(--success-bg); border: 1px solid var(--success-border);"></span>Booked</span>
+            <span><span class="legend-dot" style="background: var(--danger-bg); border: 1px solid var(--danger-border);"></span>Blocked</span>
+            <span><span class="legend-dot" style="border: 2px solid var(--primary);"></span>Today</span>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table calendar-table text-center align-middle" aria-labelledby="calendarMonth">
+              <thead>
                 <tr>
-                  <% for (const cell of days.slice(index, index + 7)) { %>
-                    <td class="<%= cell?.day === today ? 'border-primary' : '' %>">
-                      <% if (cell) { %>
-                        <time datetime="<%= cell.day %>" <%= cell.day === today ? 'aria-current=date' : '' %>><%= Number(cell.day.slice(-2)) %></time>
-                        <span class="d-block small <%= cell.status === 'Booked' ? 'text-success' : cell.status === 'Blocked' ? 'text-danger' : 'text-muted' %>"><%= cell.status %></span>
-                      <% } %>
-                    </td>
-                  <% } %>
+                  <% for (const weekday of weekdays) { %><th scope="col"><%= weekday %></th><% } %>
                 </tr>
-              <% } %>
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                <% for (let index = 0; index < days.length; index += 7) { %>
+                  <tr>
+                    <% for (const cell of days.slice(index, index + 7)) { %>
+                      <%
+                        let cellClass = "";
+                        if (!cell) {
+                          cellClass = "cell-empty";
+                        } else {
+                          if (cell.status === "Booked") cellClass += " cell-booked";
+                          else if (cell.status === "Blocked") cellClass += " cell-blocked";
+                          if (cell.day === today) cellClass += " cell-today";
+                        }
+                      %>
+                      <td class="<%= cellClass.trim() %>">
+                        <% if (cell) { %>
+                          <time class="calendar-day-num tabular-nums" datetime="<%= cell.day %>" <%= cell.day === today ? 'aria-current=date' : '' %>><%= Number(cell.day.slice(-2)) %></time>
+                          <span class="calendar-day-status"><%= cell.status %></span>
+                        <% } %>
+                      </td>
+                    <% } %>
+                  </tr>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
-      <div class="col-lg-4">
-        <section class="border rounded-4 p-3">
-          <h2 class="h5">Block dates</h2>
+
+      <div class="col-lg-4 d-flex flex-column gap-3">
+        <section class="soft-card">
+          <h2 class="h6 fw-bold mb-3 d-flex align-items-center gap-2">
+            <i class="bi bi-slash-circle text-brand" aria-hidden="true"></i> Block dates
+          </h2>
           <form method="post" action="<%= path %>/<%= selected._id %>/blocks">
-            <input type="hidden" name="bookingToken" value="<%= bookingToken %>">
-            <label for="blockStart" class="form-label">First blocked night</label>
-            <input class="form-control mb-2" type="date" id="blockStart" name="checkIn" min="<%= today %>" required>
-            <label for="blockEnd" class="form-label">First available date</label>
-            <input class="form-control" type="date" id="blockEnd" name="checkOut" min="<%= today %>" required aria-describedby="blockHelp">
-            <p class="form-text" id="blockHelp">Block up to <%= maxNights %> nights at a time.</p>
-            <button class="btn btn-brand-primary">Block dates</button>
+            <input type="hidden" name="bookingToken" value="<%= bookingToken %>" />
+            <div class="mb-3">
+              <label for="blockStart" class="form-label">First blocked night</label>
+              <input class="form-control tabular-nums" type="date" id="blockStart" name="checkIn" min="<%= today %>" required />
+            </div>
+            <div class="mb-2">
+              <label for="blockEnd" class="form-label">First available date</label>
+              <input class="form-control tabular-nums" type="date" id="blockEnd" name="checkOut" min="<%= today %>" required aria-describedby="blockHelp" />
+            </div>
+            <p class="form-text mb-3" id="blockHelp">Block up to <%= maxNights %> nights at a time.</p>
+            <button class="btn btn-brand-primary w-100">Block dates</button>
           </form>
         </section>
+
         <% if (blocks.length) { %>
-          <h2 class="h5 mt-3">Blocks this month</h2>
-          <% for (const block of blocks) { %>
-            <form method="post" action="<%= path %>/<%= selected._id %>/blocks/<%= block._id %>/remove" class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom py-2">
-              <input type="hidden" name="bookingToken" value="<%= bookingToken %>">
-              <span><%= block.checkIn %> to <%= block.checkOut %></span>
-              <button class="btn btn-sm btn-brand-outline">Remove block</button>
-            </form>
-          <% } %>
+          <section class="soft-card">
+            <h2 class="h6 fw-bold mb-3">Blocks this month</h2>
+            <div class="d-flex flex-column gap-2">
+              <% for (const block of blocks) { %>
+                <form method="post" action="<%= path %>/<%= selected._id %>/blocks/<%= block._id %>/remove" class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-2 rounded-3 border" style="background: var(--surface-muted);">
+                  <input type="hidden" name="bookingToken" value="<%= bookingToken %>" />
+                  <span class="small fw-semibold tabular-nums"><%= block.checkIn %> &rarr; <%= block.checkOut %></span>
+                  <button class="btn btn-sm btn-brand-outline">Remove</button>
+                </form>
+              <% } %>
+            </div>
+          </section>
         <% } %>
       </div>
     </div>

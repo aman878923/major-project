@@ -1,15 +1,30 @@
 <% layout("/layouts/boilerplate") %>
+<%
+  const categoryOptions = [
+    ["trending", "fa-solid fa-fire", "Trending"],
+    ["beach", "fa-solid fa-umbrella-beach", "Beachfront"],
+    ["mountain", "fa-solid fa-mountain-sun", "Mountains"],
+    ["pools", "fa-solid fa-person-swimming", "Amazing Pools"],
+    ["farms", "fa-solid fa-cow", "Farms"],
+    ["camping", "fa-solid fa-campground", "Camping"],
+    ["arctic", "fa-regular fa-snowflake", "Arctic"],
+    ["castles", "fa-brands fa-fort-awesome", "Castles"],
+    ["iconic", "fa-solid fa-city", "Iconic Cities"],
+    ["boats", "fa-solid fa-ship", "Houseboats"],
+  ];
+%>
 
-<div class="container py-5">
+<div class="container py-4 py-md-5">
   <div class="row justify-content-center">
-    <div class="col-lg-8 col-md-10">
+    <div class="col-lg-9 col-xl-8">
+      <a class="back-link" href="/listings"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to stays</a>
+
       <div class="form-glass-card">
-        <!-- Header -->
-        <div class="form-header-box mb-4">
-          <h1 class="h3 fw-bold mb-2">List a home</h1>
+        <div class="mb-4 pb-3 border-bottom">
+          <h1 class="h2 fw-semibold mb-1">List a home</h1>
+          <p class="text-muted small mb-0">Share your space with travelers. You can save a draft and finish anytime.</p>
         </div>
 
-        <!-- Create Listing Form -->
         <form
           action="/listings"
           method="post"
@@ -17,235 +32,129 @@
           class="needs-validation"
           enctype="multipart/form-data"
         >
-          <!-- Title -->
-          <div class="mb-3">
-            <label for="title" class="form-label">Property Title</label>
-            <div class="input-group">
-              <span class="input-group-text"><i class="bi bi-pencil-square"></i></span>
-              <input
-                type="text"
-                id="title"
-                name="title"
-                placeholder="e.g. Serene Cliffside Villa with Ocean View"
-                class="form-control"
-                required
-              />
-            </div>
-            <div class="invalid-feedback">Please provide an attractive property title.</div>
-          </div>
+          <fieldset class="form-section-card">
+            <legend class="form-section-legend">
+              <i class="bi bi-card-text" aria-hidden="true"></i> Basics
+            </legend>
 
-          <!-- Description -->
-          <div class="mb-3">
-            <label for="description" class="form-label">Description</label>
-            <textarea
-              id="description"
-              name="description"
-              placeholder="Tell guests about your space, amenities, ambiance, and nearby attractions..."
-              class="form-control"
-              rows="4"
-              required
-            ></textarea>
-            <div class="invalid-feedback">Please describe your place in detail.</div>
-          </div>
-
-          <!-- Price & Country -->
-          <div class="row g-3 mb-3">
-            <div class="col-md-6">
-              <label for="price" class="form-label">Price per Night</label>
+            <div class="mb-3">
+              <label for="title" class="form-label">Property Title</label>
               <div class="input-group">
-                <span class="input-group-text">₹</span>
-                <input
-                  type="number"
-                  id="price"
-                  name="price"
-                  placeholder="e.g. 4500"
-                  min="0"
-                  class="form-control"
-                  required
-                />
-              </div>
-              <div class="invalid-feedback">Please enter a valid price.</div>
-            </div>
-
-            <div class="col-md-6">
-              <label for="country" class="form-label">Country</label>
-              <div class="input-group">
-                <span class="input-group-text"><i class="bi bi-globe-americas"></i></span>
+                <span class="input-group-text"><i class="bi bi-pencil-square" aria-hidden="true"></i></span>
                 <input
                   type="text"
-                  id="country"
-                  name="country"
-                  placeholder="e.g. India"
+                  id="title"
+                  name="title"
+                  placeholder="e.g. Serene Cliffside Villa with Ocean View"
                   class="form-control"
                   required
                 />
               </div>
-              <div class="invalid-feedback">Please specify the country.</div>
+              <div class="invalid-feedback">Please provide an attractive property title.</div>
             </div>
-          </div>
 
-          <!-- Location -->
-          <div class="mb-3">
-            <label for="location" class="form-label">Location / City</label>
-            <div class="input-group">
-              <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
-              <input
-                type="text"
-                id="location"
-                name="location"
-                placeholder="e.g. Anjuna, Goa"
+            <div class="mb-0">
+              <label for="description" class="form-label">Description</label>
+              <textarea
+                id="description"
+                name="description"
+                placeholder="Tell guests about your space, ambiance, and nearby attractions..."
                 class="form-control"
+                rows="4"
                 required
-              />
+              ></textarea>
+              <div class="invalid-feedback">Please describe your place in detail.</div>
             </div>
-            <div class="invalid-feedback">Please enter the city or location.</div>
-          </div>
+          </fieldset>
 
-          <!-- Property Tags & Category Selection -->
-          <div class="mb-4">
-            <label class="form-label d-flex justify-content-between align-items-center">
-              <span><i class="bi bi-tags-fill text-danger me-1"></i> Filter Tags & Categories</span>
-              <small class="text-muted fw-normal">Select all that apply</small>
-            </label>
-            <div class="tag-selection-grid">
-              <label class="tag-chip">
-                <input type="checkbox" class="visually-hidden" name="category" value="trending" checked />
-                <span class="tag-chip-pill"><i class="fa-solid fa-fire"></i> Trending</span>
-              </label>
-              <label class="tag-chip">
-                <input type="checkbox" class="visually-hidden" name="category" value="beach" />
-                <span class="tag-chip-pill"><i class="fa-solid fa-umbrella-beach"></i> Beachfront</span>
-              </label>
-              <label class="tag-chip">
-                <input type="checkbox" class="visually-hidden" name="category" value="mountain" />
-                <span class="tag-chip-pill"><i class="fa-solid fa-mountain-sun"></i> Mountains</span>
-              </label>
-              <label class="tag-chip">
-                <input type="checkbox" class="visually-hidden" name="category" value="pools" />
-                <span class="tag-chip-pill"><i class="fa-solid fa-person-swimming"></i> Amazing Pools</span>
-              </label>
-              <label class="tag-chip">
-                <input type="checkbox" class="visually-hidden" name="category" value="farms" />
-                <span class="tag-chip-pill"><i class="fa-solid fa-cow"></i> Farms</span>
-              </label>
-              <label class="tag-chip">
-                <input type="checkbox" class="visually-hidden" name="category" value="camping" />
-                <span class="tag-chip-pill"><i class="fa-solid fa-campground"></i> Camping</span>
-              </label>
-              <label class="tag-chip">
-                <input type="checkbox" class="visually-hidden" name="category" value="arctic" />
-                <span class="tag-chip-pill"><i class="fa-regular fa-snowflake"></i> Arctic</span>
-              </label>
-              <label class="tag-chip">
-                <input type="checkbox" class="visually-hidden" name="category" value="castles" />
-                <span class="tag-chip-pill"><i class="fa-brands fa-fort-awesome"></i> Castles</span>
-              </label>
-              <label class="tag-chip">
-                <input type="checkbox" class="visually-hidden" name="category" value="iconic" />
-                <span class="tag-chip-pill"><i class="fa-solid fa-city"></i> Iconic Cities</span>
-              </label>
-              <label class="tag-chip">
-                <input type="checkbox" class="visually-hidden" name="category" value="boats" />
-                <span class="tag-chip-pill"><i class="fa-solid fa-ship"></i> Houseboats</span>
-              </label>
+          <fieldset class="form-section-card">
+            <legend class="form-section-legend">
+              <i class="bi bi-geo-alt" aria-hidden="true"></i> Pricing &amp; Location
+            </legend>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="price" class="form-label">Price per Night</label>
+                <div class="input-group">
+                  <span class="input-group-text">&#8377;</span>
+                  <input
+                    type="number"
+                    id="price"
+                    name="price"
+                    placeholder="e.g. 4500"
+                    min="0"
+                    class="form-control tabular-nums"
+                    required
+                  />
+                </div>
+                <div class="invalid-feedback">Please enter a valid price.</div>
+              </div>
+
+              <div class="col-md-6">
+                <label for="country" class="form-label">Country</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-globe-americas" aria-hidden="true"></i></span>
+                  <input
+                    type="text"
+                    id="country"
+                    name="country"
+                    placeholder="e.g. India"
+                    class="form-control"
+                    required
+                  />
+                </div>
+                <div class="invalid-feedback">Please specify the country.</div>
+              </div>
             </div>
-          </div>
+
+            <div class="mb-0">
+              <label for="location" class="form-label">Location / City</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>
+                <input
+                  type="text"
+                  id="location"
+                  name="location"
+                  placeholder="e.g. Anjuna, Goa"
+                  class="form-control"
+                  required
+                />
+              </div>
+              <div class="invalid-feedback">Please enter the city or location.</div>
+            </div>
+          </fieldset>
+
+          <fieldset class="form-section-card">
+            <legend class="form-section-legend d-flex justify-content-between align-items-center w-100">
+              <span><i class="bi bi-tags" aria-hidden="true"></i> Categories</span>
+              <small class="text-muted fw-normal">Select all that apply</small>
+            </legend>
+            <div class="tag-selection-grid">
+              <% for (const [slug, icon, label] of categoryOptions) { %>
+                <label class="tag-chip">
+                  <input type="checkbox" class="visually-hidden" name="category" value="<%= slug %>" <%= slug === "trending" ? "checked" : "" %> />
+                  <span class="tag-chip-pill">
+                    <i class="<%= icon %>" aria-hidden="true"></i> <%= label %>
+                  </span>
+                </label>
+              <% } %>
+            </div>
+          </fieldset>
 
           <%- include("../includes/amenity-fields", { amenityOptions, selectedAmenities: [] }) %>
 
           <%- include("../includes/listing-editor", { property: null, photos: [] }) %>
 
-          <div class="d-flex flex-wrap gap-2 mt-4">
-            <button type="submit" name="intent" value="publish" class="btn btn-brand-primary">Publish listing</button>
-            <button type="submit" name="intent" value="draft" class="btn btn-brand-outline" formnovalidate>Save draft and preview</button>
+          <div class="d-flex flex-wrap gap-2 mt-4 pt-2">
+            <button type="submit" name="intent" value="publish" class="btn btn-brand-primary px-4">
+              <i class="bi bi-check2-circle" aria-hidden="true"></i> Publish listing
+            </button>
+            <button type="submit" name="intent" value="draft" class="btn btn-brand-outline" formnovalidate>
+              Save draft and preview
+            </button>
           </div>
         </form>
       </div>
     </div>
   </div>
 </div>
-
-<style>
-  .form-glass-card {
-    background: var(--surface-card);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-xl);
-    padding: 2.5rem;
-    box-shadow: var(--shadow-lg);
-  }
-
-  .input-group-text {
-    background: var(--surface-hover);
-    border: 1.5px solid var(--border-color);
-    border-right: none;
-    color: var(--text-muted);
-    border-radius: var(--radius-md) 0 0 var(--radius-md) !important;
-  }
-
-  .input-group .form-control {
-    border-radius: 0 var(--radius-md) var(--radius-md) 0 !important;
-  }
-
-  .tag-selection-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-  }
-
-  .tag-chip {
-    cursor: pointer;
-    margin: 0;
-  }
-
-  .tag-chip input:focus-visible + .tag-chip-pill {
-    outline: 3px solid var(--primary);
-    outline-offset: 3px;
-  }
-
-  .tag-chip-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.5rem 1rem;
-    border-radius: var(--radius-full);
-    background: var(--surface-hover);
-    border: 1.5px solid var(--border-color);
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: var(--text-main);
-    transition: all 0.2s ease;
-    user-select: none;
-  }
-
-  .tag-chip input[type="checkbox"]:checked + .tag-chip-pill {
-    background: var(--primary-light);
-    border-color: var(--primary);
-    color: var(--primary);
-    box-shadow: 0 2px 8px var(--primary-glow);
-  }
-
-  .tag-chip:hover .tag-chip-pill {
-    border-color: var(--primary);
-    transform: translateY(-1px);
-  }
-
-  .upload-dropzone {
-    border: 2px dashed var(--border-color);
-    border-radius: var(--radius-md);
-    padding: 1.5rem;
-    text-align: center;
-    background: var(--surface-hover);
-    transition: all 0.25s ease;
-  }
-
-  .upload-dropzone:hover {
-    border-color: var(--primary);
-    background: var(--primary-light);
-  }
-
-  @media (max-width: 576px) {
-    .form-glass-card {
-      padding: 1.5rem;
-    }
-  }
-</style>

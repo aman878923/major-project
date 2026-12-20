@@ -1,6 +1,31 @@
-<% if (property) { %><input type="hidden" name="revision" value="<%= property.__v ?? 0 %>"><% } %>
-<fieldset class="border-top pt-3 mb-4">
-  <legend class="h5">Guest capacity and rooms</legend>
+<% if (property) { %><input type="hidden" name="revision" value="<%= property.__v ?? 0 %>" /><% } %>
+
+<fieldset class="form-section-card" id="hostPricePreview">
+  <legend class="form-section-legend">
+    <i class="bi bi-calculator" aria-hidden="true"></i> Guest price preview
+  </legend>
+  <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+    <label for="sampleNights" class="form-label mb-0">Sample nights</label>
+    <select id="sampleNights" class="form-select w-auto">
+      <% for (const nights of [1, 2, 3, 5, 7, 14, 30]) { %>
+        <option value="<%= nights %>" <%= nights === 2 ? "selected" : "" %>><%= nights %> <%= nights === 1 ? "night" : "nights" %></option>
+      <% } %>
+    </select>
+  </div>
+  <p class="form-text mb-0" id="samplePriceStatus" role="status">Enter a nightly rate to preview a guest&rsquo;s total.</p>
+  <dl class="row mb-0 mt-2 pt-2 border-top small tabular-nums" id="samplePriceAmounts" hidden>
+    <dt class="col-7 fw-normal text-muted">Nightly subtotal</dt><dd class="col-5 text-end" data-price="subtotal"></dd>
+    <dt class="col-7 fw-normal text-muted">Cleaning fee</dt><dd class="col-5 text-end" data-price="cleaningFee"></dd>
+    <dt class="col-7 fw-normal text-muted">Estimated tax</dt><dd class="col-5 text-end" data-price="estimatedTax"></dd>
+    <dt class="col-7 pt-2 border-top fw-bold">Estimated total</dt><dd class="col-5 pt-2 border-top fw-bold text-end text-brand" data-price="total"></dd>
+  </dl>
+</fieldset>
+<script src="/js/host-price-preview.js" defer></script>
+
+<fieldset class="form-section-card">
+  <legend class="form-section-legend">
+    <i class="bi bi-door-open" aria-hidden="true"></i> Guest capacity and rooms
+  </legend>
   <div class="row g-3">
     <% for (const [name, label, min, max, step, fallback] of [
       ["maxGuests", "Maximum guests", 1, 30, 1, 4],
@@ -8,49 +33,71 @@
       ["beds", "Beds", 0, 100, 1, ""],
       ["bathrooms", "Bathrooms", 0, 50, 0.5, ""],
     ]) { %>
-      <div class="col-6">
+      <div class="col-6 col-md-3">
         <label for="<%= name %>" class="form-label"><%= label %></label>
-        <input id="<%= name %>" name="<%= name %>" class="form-control" type="number"
-          min="<%= min %>" max="<%= max %>" step="<%= step %>" value="<%= property?.[name] ?? fallback %>">
+        <input
+          id="<%= name %>"
+          name="<%= name %>"
+          class="form-control tabular-nums"
+          type="number"
+          min="<%= min %>"
+          max="<%= max %>"
+          step="<%= step %>"
+          value="<%= property?.[name] ?? fallback %>"
+        />
       </div>
     <% } %>
   </div>
 </fieldset>
 
-<fieldset class="border-top pt-3 mb-4">
-  <legend class="h5">Property photos</legend>
+<fieldset class="form-section-card">
+  <legend class="form-section-legend">
+    <i class="bi bi-images" aria-hidden="true"></i> Property photos
+  </legend>
   <% if (photos.length) { %>
     <div class="row g-3 mb-3">
       <% for (const [index, photo] of photos.entries()) { %>
         <div class="col-6 col-md-4">
-          <div class="border rounded-3 p-2">
-            <img src="<%= photo.url %>" alt="Property photo <%= index + 1 %>" class="w-100 rounded mb-2" style="height: 110px; object-fit: cover">
-            <label class="d-block small"><input type="radio" name="coverPhoto" value="<%= index %>" <%= index === 0 ? "checked" : "" %>> Cover photo</label>
-            <label class="d-block small"><input type="checkbox" name="removePhoto" value="<%= index %>"> Remove</label>
-            <label for="photoOrder<%= index %>" class="small">Position</label>
-            <input type="number" id="photoOrder<%= index %>" name="photoOrder" min="1" max="8" value="<%= index + 1 %>" class="form-control form-control-sm">
+          <div class="photo-manager-card">
+            <img src="<%= photo.url %>" alt="Property photo <%= index + 1 %>" />
+            <label class="d-flex align-items-center gap-2 small fw-semibold mb-1">
+              <input class="form-check-input mt-0" type="radio" name="coverPhoto" value="<%= index %>" <%= index === 0 ? "checked" : "" %> />
+              Cover photo
+            </label>
+            <label class="d-flex align-items-center gap-2 small text-danger mb-2">
+              <input class="form-check-input mt-0" type="checkbox" name="removePhoto" value="<%= index %>" />
+              Remove
+            </label>
+            <div class="d-flex align-items-center gap-2">
+              <label for="photoOrder<%= index %>" class="small text-muted mb-0">Order</label>
+              <input type="number" id="photoOrder<%= index %>" name="photoOrder" min="1" max="8" value="<%= index + 1 %>" class="form-control form-control-sm tabular-nums" />
+            </div>
           </div>
         </div>
       <% } %>
     </div>
   <% } %>
   <label for="image" class="form-label">Upload photos</label>
-  <input type="file" id="image" name="image" class="form-control" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+  <input type="file" id="image" name="image" class="form-control" accept="image/jpeg,image/png,image/webp,image/gif" multiple />
   <p class="form-text mb-0">Add up to 8 photos, 8 MB each. New photos appear in upload order. Save the listing to reorder them or choose a cover.</p>
 </fieldset>
 
 <% if (aiCopyEnabled) { %>
-  <fieldset class="border-top pt-3 mb-4" id="listingCopyTools" data-token="<%= bookingToken %>">
-    <legend class="h5">Draft listing copy with Gemini</legend>
+  <fieldset class="form-section-card" id="listingCopyTools" data-token="<%= bookingToken %>">
+    <legend class="form-section-legend">
+      <i class="bi bi-stars" aria-hidden="true"></i> Draft listing copy with Gemini
+    </legend>
     <label for="listingCopyNotes" class="form-label">Additional details to include</label>
     <textarea id="listingCopyNotes" class="form-control" rows="3" maxlength="1000" placeholder="For example, a balcony overlooking the garden"></textarea>
     <p class="form-text">Gemini uses the details on this form and any notes you add here. Review the draft before applying it.</p>
-    <button type="button" class="btn btn-brand-outline" id="generateListingCopy">Generate draft</button>
-    <p id="listingCopyStatus" class="small mt-2" role="status"></p>
-    <div id="listingCopyResult" hidden>
+    <button type="button" class="btn btn-brand-outline" id="generateListingCopy">
+      <i class="bi bi-stars" aria-hidden="true"></i> Generate draft
+    </button>
+    <p id="listingCopyStatus" class="small text-muted mt-2 mb-0" role="status"></p>
+    <div id="listingCopyResult" class="ai-draft-result" hidden>
       <p class="fw-bold mb-1" id="listingCopyTitle"></p>
-      <p id="listingCopyDescription" style="white-space: pre-wrap"></p>
-      <button type="button" class="btn btn-brand-outline" id="useListingCopy">Use this draft</button>
+      <p class="small text-muted mb-3" id="listingCopyDescription" style="white-space: pre-wrap"></p>
+      <button type="button" class="btn btn-sm btn-brand-primary" id="useListingCopy">Use this draft</button>
     </div>
   </fieldset>
   <script src="/js/listing-editor.js" defer></script>

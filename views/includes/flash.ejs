@@ -1,14 +1,14 @@
 <% if (success && success.length) { %>
 <div class="alert custom-flash-alert alert-success-custom alert-dismissible fade show" role="alert">
-  <div class="d-flex align-items-center gap-2">
-    <div class="flash-icon-box bg-success text-white">
+  <div class="d-flex align-items-center gap-3">
+    <span class="flash-icon-box" aria-hidden="true">
       <i class="bi bi-check2-circle"></i>
-    </div>
+    </span>
     <span class="flash-msg-text"><%= success %></span>
   </div>
   <button
     type="button"
-    class="btn-close"
+    class="btn-close position-static p-2 ms-auto"
     data-bs-dismiss="alert"
     aria-label="Close"
   ></button>
@@ -17,83 +17,17 @@
 
 <% if (error && error.length) { %>
 <div class="alert custom-flash-alert alert-danger-custom alert-dismissible fade show" role="alert">
-  <div class="d-flex align-items-center gap-2">
-    <div class="flash-icon-box bg-danger text-white">
+  <div class="d-flex align-items-center gap-3">
+    <span class="flash-icon-box" aria-hidden="true">
       <i class="bi bi-exclamation-triangle-fill"></i>
-    </div>
+    </span>
     <span class="flash-msg-text"><%= error %></span>
   </div>
   <button
     type="button"
-    class="btn-close"
+    class="btn-close position-static p-2 ms-auto"
     data-bs-dismiss="alert"
     aria-label="Close"
   ></button>
 </div>
 <% } %>
-
-<style>
-  .custom-flash-alert {
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-color);
-    box-shadow: var(--shadow-md);
-    padding: 0.85rem 1.25rem;
-    margin: 1rem 0;
-    backdrop-filter: blur(10px);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    animation: flashSlideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .alert-success-custom {
-    background: rgba(240, 253, 244, 0.95);
-    color: #166534;
-    border-color: #bbf7d0;
-  }
-
-  .alert-danger-custom {
-    background: rgba(254, 242, 242, 0.95);
-    color: #991b1b;
-    border-color: #fecaca;
-  }
-
-  [data-theme="dark"] .alert-success-custom {
-    background: rgba(20, 83, 45, 0.8);
-    color: #bbf7d0;
-    border-color: #15803d;
-  }
-
-  [data-theme="dark"] .alert-danger-custom {
-    background: rgba(127, 29, 29, 0.8);
-    color: #fecaca;
-    border-color: #991b1b;
-  }
-
-  .flash-icon-box {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.95rem;
-    flex-shrink: 0;
-  }
-
-  .flash-msg-text {
-    font-weight: 600;
-    font-size: 0.92rem;
-  }
-
-  @keyframes flashSlideDown {
-    from {
-      opacity: 0;
-      transform: translateY(-10px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-</style>

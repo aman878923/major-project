@@ -19,6 +19,9 @@ const bookingSchema = new Schema({
   guests: { type: Number, required: isGuestStay },
   nightlyRate: { type: Number, required: isGuestStay },
   total: { type: Number, required: isGuestStay },
+  subtotal: Number,
+  cleaningFee: Number,
+  estimatedTax: Number,
   notifications: [notificationSchema],
   bookedNights: { type: [String], required: true },
   status: {

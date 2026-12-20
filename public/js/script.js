@@ -1,12 +1,8 @@
-// error form bootsrap handler
-// Example starter JavaScript for disabling form submissions if there are invalid fields
+// Form validation, navbar scroll elevation, and gentle flash auto-dismiss
 (() => {
   "use strict";
 
-  // Fetch all the forms we want to apply custom Bootstrap validation styles to
   const forms = document.querySelectorAll(".needs-validation");
-
-  // Loop over them and prevent submission
   Array.from(forms).forEach((form) => {
     form.addEventListener(
       "submit",
@@ -17,10 +13,19 @@
           event.stopPropagation();
           form.querySelector("input:invalid, select:invalid, textarea:invalid")?.focus();
         }
-
         form.classList.add("was-validated");
       },
       false
     );
   });
+
+  // Subtle navbar shadow when scrolled
+  const navbar = document.getElementById("mainNavbar");
+  if (navbar) {
+    const syncScrollState = () => {
+      navbar.classList.toggle("scrolled", window.scrollY > 12);
+    };
+    syncScrollState();
+    window.addEventListener("scroll", syncScrollState, { passive: true });
+  }
 })();

@@ -1,20 +1,72 @@
 <% layout("/layouts/boilerplate") %>
-<section class="container py-5">
-  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-    <h1 class="fw-bold mb-0">My Listings</h1>
-    <a class="btn btn-brand-primary" href="/listings/new">Add a listing</a>
+
+<section class="container py-4 py-md-5">
+  <div class="page-header-bar">
+    <div>
+      <h1>My Listings</h1>
+      <p class="text-muted small mb-0 mt-1">Manage your drafts, published homes, and availability calendars.</p>
+    </div>
+    <a class="btn btn-brand-primary" href="/listings/new">
+      <i class="bi bi-plus-circle" aria-hidden="true"></i> Add a listing
+    </a>
   </div>
-  <% if (!listings.length) { %><p>Your drafts and published listings will appear here.</p><% } %>
-  <ul class="list-group">
-    <% for (const listing of listings) { %>
-      <li class="list-group-item p-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <div><strong><%= listing.title || "Untitled listing" %></strong> <span class="text-muted ms-2"><%= listing.status === "draft" ? "Draft" : "Published" %></span></div>
-        <div class="d-flex flex-wrap gap-2">
-          <a class="btn btn-sm btn-brand-outline" href="/listings/<%= listing._id %>/edit">Edit</a>
-          <a class="btn btn-sm btn-brand-outline" href="/listings/<%= listing._id %>/preview">Preview</a>
-          <a class="btn btn-sm btn-brand-outline" href="/hosting/availability?listing=<%= listing._id %>">Availability</a>
-        </div>
-      </li>
-    <% } %>
-  </ul>
+
+  <% if (!listings.length) { %>
+    <div class="empty-state-box">
+      <div class="empty-icon-wrapper">
+        <i class="bi bi-houses" aria-hidden="true"></i>
+      </div>
+      <h2 class="h4 fw-bold mb-2">No listings yet</h2>
+      <p class="text-muted mb-4">Your drafts and published listings will appear here once you add your first home.</p>
+      <a class="btn btn-brand-primary" href="/listings/new">
+        <i class="bi bi-plus-circle" aria-hidden="true"></i> List your first home
+      </a>
+    </div>
+  <% } else { %>
+    <div class="d-flex flex-column gap-3">
+      <% for (const listing of listings) { %>
+        <%
+          const thumbUrl =
+            (listing.images && listing.images[0]?.url) ||
+            listing.image?.url ||
+            "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400&auto=format&fit=crop";
+          const isDraft = listing.status === "draft";
+        %>
+        <article class="soft-card d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div class="d-flex align-items-center gap-3 min-w-0">
+            <img src="<%= thumbUrl %>" alt="" class="host-listing-thumb" loading="lazy" />
+            <div class="min-w-0">
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <h2 class="h6 fw-bold mb-0 text-truncate"><%= listing.title || "Untitled listing" %></h2>
+                <span class="status-pill status-pill-<%= isDraft ? 'draft' : 'published' %>">
+                  <%= isDraft ? "Draft" : "Published" %>
+                </span>
+              </div>
+              <p class="small text-muted mb-0">
+                <% if (listing.location || listing.country) { %>
+                  <i class="bi bi-geo-alt me-1" aria-hidden="true"></i><%= [listing.location, listing.country].filter(Boolean).join(", ") %>
+                <% } %>
+                <% if (listing.price != null) { %>
+                  <span class="mx-1" aria-hidden="true">&middot;</span>
+                  <strong class="text-body tabular-nums">&#8377;<%= listing.price.toLocaleString("en-IN") %></strong> / night
+                <% } %>
+              </p>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-sm btn-brand-primary" href="/listings/<%= listing._id %>/edit">
+              <i class="bi bi-pencil" aria-hidden="true"></i> Edit
+            </a>
+            <a class="btn btn-sm btn-brand-outline" href="/listings/<%= listing._id %>/preview">
+              <i class="bi bi-eye" aria-hidden="true"></i> Preview
+            </a>
+            <a class="btn btn-sm btn-brand-outline" href="/hosting/availability?listing=<%= listing._id %>">
+              <i class="bi bi-calendar3" aria-hidden="true"></i> Availability
+            </a>
+          </div>
+        </article>
+      <% } %>
+    </div>
+  <% } %>
 </section>

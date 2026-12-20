@@ -1,32 +1,34 @@
-<nav class="navbar navbar-expand-lg sticky-top modern-navbar" aria-label="Main navigation">
+<nav class="navbar navbar-expand-lg sticky-top modern-navbar" id="mainNavbar" aria-label="Main navigation">
   <div class="container">
     <!-- Brand Logo -->
-    <a class="navbar-brand d-flex align-items-center gap-2" href="/listings">
-      <div class="brand-icon-box">
+    <a class="navbar-brand d-flex align-items-center gap-2 py-0" href="/listings">
+      <span class="brand-icon-box" aria-hidden="true">
         <i class="fa-solid fa-compass"></i>
-      </div>
+      </span>
       <span class="brand-title">Wanderlust</span>
     </a>
 
-    <!-- Mobile Menu Toggle Button -->
-    <button
-      class="navbar-toggler border-0 shadow-none"
-      type="button"
-      data-bs-toggle="collapse"
-      data-bs-target="#navContent"
-      aria-controls="navContent"
-      aria-expanded="false"
-      aria-label="Toggle navigation"
-    >
-      <i class="bi bi-list fs-2 nav-toggler-icon"></i>
-    </button>
+    <!-- Mobile Actions (Theme + Hamburger) -->
+    <div class="d-flex align-items-center gap-2 d-lg-none">
+      <button
+        class="navbar-toggler border-0 shadow-none p-2"
+        type="button"
+        data-bs-toggle="collapse"
+        data-bs-target="#navContent"
+        aria-controls="navContent"
+        aria-expanded="false"
+        aria-label="Toggle navigation"
+      >
+        <i class="bi bi-list fs-2 nav-toggler-icon"></i>
+      </button>
+    </div>
 
     <!-- Main Navigation Content -->
     <div class="collapse navbar-collapse" id="navContent">
-      <!-- Centered Destination Search Bar -->
+      <!-- Centered Destination Search Bar (hidden on browse page where hero has search) -->
       <% if (typeof filters === "undefined") { %>
-      <div class="nav-search-wrapper mx-auto my-2 my-lg-0">
-        <form action="/listings" method="GET" class="nav-search-form">
+      <div class="nav-search-wrapper mx-lg-auto my-2 my-lg-0">
+        <form action="/listings" method="GET" class="nav-search-form" role="search">
           <div class="nav-search-pill">
             <input
               type="search"
@@ -34,7 +36,7 @@
               id="navSearchInput"
               placeholder="Search destinations, villas, cabins..."
               class="nav-search-input"
-              aria-label="Search"
+              aria-label="Search destinations"
               list="popularDestinations"
               autocomplete="off"
               maxlength="120"
@@ -49,7 +51,7 @@
               <option value="Shimla"></option>
             </datalist>
             <button type="submit" class="nav-search-btn" aria-label="Submit search">
-              <i class="fas fa-search"></i>
+              <i class="fas fa-search" aria-hidden="true"></i>
             </button>
           </div>
         </form>
@@ -57,36 +59,36 @@
       <% } %>
 
       <!-- Right Navigation Actions -->
-      <ul class="navbar-nav align-items-center gap-2 ms-lg-auto">
+      <ul class="navbar-nav align-items-center gap-1 gap-lg-2 ms-lg-auto">
         <li class="nav-item">
           <a href="/listings" class="nav-link nav-pill-link">
-            <i class="bi bi-compass"></i>
+            <i class="bi bi-compass" aria-hidden="true"></i>
             <span>Explore</span>
           </a>
         </li>
         <li class="nav-item">
           <a href="/listings/new" class="nav-link host-link">
-            <i class="bi bi-plus-circle-fill text-danger me-1"></i>
+            <i class="bi bi-plus-circle text-brand" aria-hidden="true"></i>
             <span>Host a Home</span>
           </a>
         </li>
 
         <!-- Theme Toggle Button -->
-        <li class="nav-item">
-          <button id="themeToggle" class="theme-switch-btn" aria-label="Toggle theme" title="Toggle dark/light mode">
-            <i class="bi bi-moon-stars-fill"></i>
+        <li class="nav-item ms-lg-1">
+          <button id="themeToggle" type="button" class="theme-switch-btn" aria-label="Toggle theme" title="Toggle dark/light mode">
+            <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
           </button>
         </li>
 
         <% if (!currUser) { %>
-        <li class="nav-item ms-lg-2">
+        <li class="nav-item ms-lg-1 mt-2 mt-lg-0">
           <a href="/signup" class="btn btn-sm btn-brand-outline rounded-pill px-3">Sign Up</a>
         </li>
-        <li class="nav-item">
+        <li class="nav-item mt-2 mt-lg-0">
           <a href="/login" class="btn btn-sm btn-brand-primary rounded-pill px-3">Log In</a>
         </li>
         <% } else { %>
-        <li class="nav-item dropdown ms-lg-2">
+        <li class="nav-item dropdown ms-lg-1 mt-2 mt-lg-0">
           <a
             class="user-profile-btn dropdown-toggle"
             href="#"
@@ -94,37 +96,60 @@
             data-bs-toggle="dropdown"
             aria-expanded="false"
           >
-            <div class="user-avatar">
-              <i class="bi bi-person-fill"></i>
-            </div>
-            <span class="fw-semibold small"><%= currUser.username %></span>
+            <span class="user-avatar" aria-hidden="true">
+              <%= (currUser.username || "U").charAt(0).toUpperCase() %>
+            </span>
+            <span class="fw-semibold small text-truncate" style="max-width: 120px;"><%= currUser.username %></span>
           </a>
           <ul class="dropdown-menu dropdown-menu-end user-dropdown-card">
             <li>
-              <div class="px-3 py-2 border-bottom">
-                <p class="mb-0 small text-muted">Signed in as</p>
+              <div class="dropdown-header-box">
+                <p class="mb-0 x-small text-muted text-uppercase fw-bold">Signed in as</p>
                 <p class="mb-0 fw-bold text-truncate"><%= currUser.username %></p>
               </div>
             </li>
+            <li class="dropdown-section-label">Traveler</li>
             <li>
-              <a class="dropdown-item py-2" href="/listings">
-                <i class="bi bi-grid-fill me-2 text-primary"></i> Browse All Listings
+              <a class="dropdown-item" href="/listings">
+                <i class="bi bi-grid" aria-hidden="true"></i> Browse All Stays
               </a>
             </li>
             <li>
-              <a class="dropdown-item py-2" href="/listings/new">
-                <i class="bi bi-house-door-fill me-2 text-danger"></i> Add New Listing
+              <a class="dropdown-item" href="/trips">
+                <i class="bi bi-suitcase" aria-hidden="true"></i> My Trips
               </a>
             </li>
-            <li><a class="dropdown-item py-2" href="/trips"><i class="bi bi-suitcase me-2" aria-hidden="true"></i> My Trips</a></li>
-            <li><a class="dropdown-item py-2" href="/hosting/bookings"><i class="bi bi-calendar-check me-2" aria-hidden="true"></i> Host Bookings</a></li>
-            <li><a class="dropdown-item py-2" href="/hosting/availability">Availability Calendar</a></li>
-            <li><a class="dropdown-item py-2" href="/listings/mine">My Listings</a></li>
-            <li><a class="dropdown-item py-2" href="/booking-notifications">Booking Notifications</a></li>
+            <li>
+              <a class="dropdown-item" href="/booking-notifications">
+                <i class="bi bi-bell" aria-hidden="true"></i> Notifications
+              </a>
+            </li>
+            <li><hr class="dropdown-divider my-1" /></li>
+            <li class="dropdown-section-label">Hosting</li>
+            <li>
+              <a class="dropdown-item" href="/listings/new">
+                <i class="bi bi-house-add" aria-hidden="true"></i> Add New Listing
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="/listings/mine">
+                <i class="bi bi-houses" aria-hidden="true"></i> My Listings
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="/hosting/bookings">
+                <i class="bi bi-calendar-check" aria-hidden="true"></i> Host Bookings
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="/hosting/availability">
+                <i class="bi bi-calendar3" aria-hidden="true"></i> Availability Calendar
+              </a>
+            </li>
             <li><hr class="dropdown-divider my-1" /></li>
             <li>
-              <a class="dropdown-item py-2 text-danger" href="/logout">
-                <i class="bi bi-box-arrow-right me-2"></i> Log Out
+              <a class="dropdown-item text-danger" href="/logout">
+                <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Log Out
               </a>
             </li>
           </ul>
@@ -134,219 +159,3 @@
     </div>
   </div>
 </nav>
-
-<style>
-  .modern-navbar {
-    background: var(--nav-bg);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid var(--border-color);
-    box-shadow: var(--shadow-sm);
-    padding: 0.85rem 0;
-    transition: all 0.3s ease;
-  }
-
-  .nav-toggler-icon {
-    color: var(--text-main) !important;
-    transition: color 0.2s ease;
-  }
-
-  .brand-icon-box {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: var(--primary);
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.25rem;
-    box-shadow: 0 4px 10px var(--primary-glow);
-  }
-
-  .brand-title {
-    font-size: 1.45rem;
-    font-weight: 800;
-    letter-spacing: -0.5px;
-    color: var(--primary);
-  }
-
-  .nav-search-wrapper {
-    width: 100%;
-    max-width: 480px;
-  }
-
-  .nav-search-pill {
-    display: flex;
-    align-items: center;
-    background: var(--surface-card);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-full);
-    padding: 0.35rem 0.5rem 0.35rem 1rem;
-    box-shadow: var(--shadow-sm);
-    transition: all 0.25s ease;
-  }
-
-  .nav-search-pill:hover,
-  .nav-search-pill:focus-within {
-    border-color: var(--primary);
-    box-shadow: 0 4px 16px var(--primary-glow);
-  }
-
-  .search-label {
-    font-weight: 600;
-    font-size: 0.85rem;
-    color: var(--text-main);
-    white-space: nowrap;
-  }
-
-  .search-divider {
-    height: 18px;
-    width: 1px;
-    background: var(--border-color);
-    margin: 0 0.75rem;
-  }
-
-  .nav-search-input {
-    border: none;
-    background: transparent;
-    outline: none;
-    width: 100%;
-    font-size: 0.9rem;
-    color: var(--text-main);
-    padding: 0 0.5rem;
-  }
-
-  .nav-search-input::placeholder {
-    color: var(--text-muted);
-  }
-
-  .nav-search-btn {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    background: var(--primary);
-    color: white;
-    border: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.85rem;
-    flex-shrink: 0;
-    transition: all 0.2s ease;
-  }
-
-  .nav-search-btn:hover {
-    background: var(--primary-hover);
-    transform: scale(1.05);
-  }
-
-  .nav-pill-link,
-  .host-link {
-    font-weight: 600;
-    font-size: 0.9rem;
-    color: var(--text-main) !important;
-    padding: 0.5rem 0.85rem !important;
-    border-radius: var(--radius-full);
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    transition: all 0.2s ease;
-  }
-
-  .nav-pill-link:hover,
-  .host-link:hover {
-    background: var(--surface-hover);
-    color: var(--primary) !important;
-  }
-
-  .theme-switch-btn {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    background: var(--surface-hover);
-    border: 1px solid var(--border-color);
-    color: var(--text-main);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1rem;
-    cursor: pointer;
-    transition: all 0.25s ease;
-  }
-
-  .theme-switch-btn:hover {
-    color: var(--primary);
-    transform: rotate(18deg);
-  }
-
-  .user-profile-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.35rem 0.85rem 0.35rem 0.4rem;
-    background: var(--surface-card);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-full);
-    color: var(--text-main) !important;
-    box-shadow: var(--shadow-xs);
-    transition: all 0.2s ease;
-  }
-
-  .user-profile-btn:hover {
-    box-shadow: var(--shadow-sm);
-    border-color: var(--text-muted);
-  }
-
-  .user-avatar {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: #64748b;
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.85rem;
-  }
-
-  .user-dropdown-card {
-    background: var(--surface-card);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
-    padding: 0.5rem;
-    min-width: 210px;
-    margin-top: 0.5rem;
-  }
-
-  .user-dropdown-card .dropdown-item {
-    border-radius: var(--radius-sm);
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: var(--text-main);
-    transition: all 0.2s ease;
-  }
-
-  .user-dropdown-card .dropdown-item:hover {
-    background: var(--surface-hover);
-  }
-
-  @media (max-width: 991px) {
-    .nav-search-wrapper {
-      max-width: 100%;
-      margin: 1rem 0;
-    }
-    .navbar-collapse {
-      background: var(--surface-card);
-      border-radius: var(--radius-lg);
-      padding: 1.25rem;
-      margin-top: 0.75rem;
-      border: 1px solid var(--border-color);
-      box-shadow: var(--shadow-lg);
-    }
-    .navbar-nav {
-      align-items: flex-start !important;
-    }
-  }
-</style>

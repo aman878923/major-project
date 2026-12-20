@@ -1,21 +1,49 @@
 <% layout("/layouts/boilerplate") %>
 <% const date = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }); %>
-<section class="container py-5">
-  <h1 class="fw-bold mb-4">Booking Notifications</h1>
+
+<section class="container py-4 py-md-5" style="max-width: 920px;">
+  <div class="page-header-bar">
+    <div>
+      <h1>Booking Notifications</h1>
+      <p class="text-muted small mb-0 mt-1">Recent updates across your trips and hosted stays.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="/trips" class="btn btn-sm btn-brand-outline">My Trips</a>
+      <a href="/hosting/bookings" class="btn btn-sm btn-brand-outline">Host Bookings</a>
+    </div>
+  </div>
+
   <% if (!notifications.length) { %>
-    <p>Booking updates will appear here.</p>
+    <div class="empty-state-box">
+      <div class="empty-icon-wrapper">
+        <i class="bi bi-bell" aria-hidden="true"></i>
+      </div>
+      <h2 class="h4 fw-bold mb-2">All caught up</h2>
+      <p class="text-muted mb-0">Booking updates and requests will appear here.</p>
+    </div>
   <% } else { %>
-    <ul class="list-group">
+    <div class="d-flex flex-column gap-3">
       <% for (const { message, at, role, booking } of notifications) { %>
-        <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2 p-3">
-          <div>
-            <p class="fw-semibold mb-1"><%= message %></p>
-            <p class="mb-1"><%= booking.listingTitle %> &middot; <%= booking.checkIn %> to <%= booking.checkOut %></p>
-            <time class="small text-muted" datetime="<%= at.toISOString() %>"><%= date.format(at) %> UTC</time>
+        <article class="soft-card d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div class="d-flex align-items-start gap-3">
+            <span class="notif-icon-box <%= role === 'host' ? 'notif-icon-host' : 'notif-icon-guest' %>" aria-hidden="true">
+              <i class="bi <%= role === 'host' ? 'bi-house-check' : 'bi-suitcase' %>"></i>
+            </span>
+            <div>
+              <p class="fw-bold mb-1"><%= message %></p>
+              <p class="small text-muted mb-1">
+                <strong class="text-body"><%= booking.listingTitle %></strong>
+                &middot;
+                <span class="tabular-nums"><%= booking.checkIn %> to <%= booking.checkOut %></span>
+              </p>
+              <time class="x-small text-muted" datetime="<%= at.toISOString() %>"><%= date.format(at) %> UTC</time>
+            </div>
           </div>
-          <a class="btn btn-sm btn-brand-outline" href="<%= role === 'host' ? '/hosting/bookings' : '/trips' %>#booking-<%= booking._id %>">View booking</a>
-        </li>
+          <a class="btn btn-sm btn-brand-outline rounded-pill px-3" href="<%= role === 'host' ? '/hosting/bookings' : '/trips' %>#booking-<%= booking._id %>">
+            View booking
+          </a>
+        </article>
       <% } %>
-    </ul>
+    </div>
   <% } %>
 </section>

@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Booking = require("../models/booking");
 const Listing = require("../models/listing");
 const ExpressError = require("../utils/ExpressError");
+const { quoteStay } = require("../utils/stayPricing");
 
 const { MAX_NIGHTS, RESPONSE_WINDOW, dateKey, stayNights, responseDeadline } = require("../utils/bookingDates");
 
@@ -75,7 +76,7 @@ module.exports.create = async (req, res) => {
     return flashBack(req, res, path, "error", "This listing cannot be booked by your account.");
   }
 
-  const { checkIn, checkOut, guests, quotedRate } = req.body;
+  const { checkIn, checkOut, guests, quotedRate, quotedTotal } = req.body;
   const now = new Date();
   const bookedNights = stayNights(checkIn, checkOut, now);
   if (!bookedNights.length) {
@@ -85,13 +86,15 @@ module.exports.create = async (req, res) => {
     return flashBack(req, res, path, "error", `This listing allows up to ${listing.maxGuests} guests.`);
   }
 
-  const base = listing.price * bookedNights.length;
-  const total = Math.round((base + 500 + Math.round(base * 0.18)) * 100) / 100;
+  const { subtotal, cleaningFee, estimatedTax, total } = quoteStay(listing.price, bookedNights.length);
   if (!Number.isFinite(total) || listing.price < 0) {
     return flashBack(req, res, path, "error", "This listing has no valid nightly rate.");
   }
   if (quotedRate !== String(listing.price)) {
     return flashBack(req, res, path, "error", "The nightly price changed. Review the updated total and submit again.");
+  }
+  if (quotedTotal && quotedTotal !== String(total)) {
+    return flashBack(req, res, path, "error", "The stay total changed. Review the updated estimate and submit again.");
   }
 
   if (await Booking.exists({
@@ -116,6 +119,9 @@ module.exports.create = async (req, res) => {
       checkOut,
       guests: Number(guests),
       nightlyRate: listing.price,
+      subtotal,
+      cleaningFee,
+      estimatedTax,
       total,
       bookedNights,
     });

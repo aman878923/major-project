@@ -12,6 +12,7 @@ const amenityOptions = require("../utils/amenities");
 const { parseDate, stayNights } = require("../utils/bookingDates");
 const { interpretStaySearch, MAX_PROMPT_LENGTH } = require("../utils/geminiStaySearch");
 const generateGeminiJson = require("../utils/generateGeminiJson");
+const { quoteStay, stayTotalExpression } = require("../utils/stayPricing");
 
 
 const categoryKeywordMap = {
@@ -133,13 +134,15 @@ const listingsController = {
   },
 
   index: async (req, res) => {
-    const { search, category, sort, minPrice, maxPrice, checkIn, checkOut, guests, page } = req.query;
+    const { search, category, sort, minPrice, maxPrice, minTotal, maxTotal, checkIn, checkOut, guests, page } = req.query;
     const filters = {
       search: typeof search === "string" ? search.trim().slice(0, 120) : "",
       category: typeof category === "string" ? category.trim().toLowerCase().slice(0, 50) : "",
       sort: typeof sort === "string" && Object.hasOwn(sortOptions, sort) ? sort : "featured",
       minPrice: parsePrice(minPrice),
       maxPrice: parsePrice(maxPrice),
+      minTotal: parsePrice(minTotal),
+      maxTotal: parsePrice(maxTotal),
       checkIn: Number.isFinite(parseDate(checkIn)) ? checkIn : "",
       checkOut: Number.isFinite(parseDate(checkOut)) ? checkOut : "",
       guests: typeof guests === "string" && /^[1-9]\d*$/.test(guests) ? guests : "",
@@ -175,9 +178,23 @@ const listingsController = {
     const invalidRange = filters.minPrice !== null && filters.maxPrice !== null
       && filters.minPrice > filters.maxPrice;
     const hasDates = checkIn !== undefined && checkIn !== "" || checkOut !== undefined && checkOut !== "";
+    const nights = stayNights(filters.checkIn, filters.checkOut).length;
     let filterError = invalidRange ? "Minimum price must be at most the maximum price." : "";
-    if (!filterError && hasDates && !stayNights(filters.checkIn, filters.checkOut).length) {
+    if (!filterError && hasDates && !nights) {
       filterError = `Choose valid check-in and checkout dates for a stay of 1–${maxNights} nights.`;
+    }
+    if (!filterError && (filters.minTotal !== null || filters.maxTotal !== null)) {
+      if (!nights) {
+        filterError = "Choose check-in and checkout dates to search by stay total.";
+      } else if (filters.minTotal !== null && filters.maxTotal !== null && filters.minTotal > filters.maxTotal) {
+        filterError = "Minimum stay total must be at most the maximum stay total.";
+      } else {
+        const totalPrice = stayTotalExpression(nights);
+        const comparisons = [];
+        if (filters.minTotal !== null) comparisons.push({ $gte: [totalPrice, filters.minTotal] });
+        if (filters.maxTotal !== null) comparisons.push({ $lte: [totalPrice, filters.maxTotal] });
+        conditions.push({ $expr: { $and: comparisons } });
+      }
     }
     if (!filterError && guests && !(Number(filters.guests) >= 1 && Number(filters.guests) <= 30)) {
       filterError = "Choose between 1 and 30 guests.";
@@ -192,7 +209,7 @@ const listingsController = {
         status: "confirmed", checkIn: { $lt: filters.checkOut }, checkOut: { $gt: filters.checkIn },
       });
       if (unavailable.length) conditions.push({ _id: { $nin: unavailable } });
-      conditions.push({ owner: { $type: "objectId" } });
+      conditions.push({ owner: { $type: "objectId" }, price: { $type: "number", $gte: 0 } });
     }
     const match = conditions.length ? { $and: conditions } : {};
     const total = filterError ? 0 : await Listing.countDocuments(match);
@@ -250,6 +267,8 @@ const listingsController = {
     res.render("listings/index.ejs", {
       allListing, filters, activeCategory, browseUrl, filterError, total, totalPages, currentPage, offset,
       stayQuery: stayParams.size ? `?${stayParams}#bookingCard` : "",
+      nights,
+      quoteStay,
       aiSearchEnabled: Boolean(process.env.GEMINI_API_KEY?.trim()),
       bookingToday: today(),
     });
@@ -258,6 +277,17 @@ const listingsController = {
   // New - Show form to create new listing
   renderNewForm: (req, res) => {
     res.render("listings/new.ejs", { amenityOptions, bookingToken: req.session.bookingToken, aiCopyEnabled: Boolean(process.env.GEMINI_API_KEY?.trim()) });
+  },
+
+  quote: (req, res) => {
+    const rate = parsePrice(req.query.rate);
+    const nights = Number(req.query.nights);
+    if (rate === null || typeof req.query.nights !== "string" || !Number.isInteger(nights) || nights < 1 || nights > maxNights) {
+      return res.status(400).json({ error: "Enter a nightly rate and a valid number of nights." });
+    }
+    const quote = quoteStay(rate, nights);
+    if (!Number.isFinite(quote.total)) return res.status(400).json({ error: "Enter a valid nightly rate." });
+    return res.json(quote);
   },
 
   // Show - Show details of one listing (optimized to single DB query)
@@ -306,6 +336,7 @@ const listingsController = {
     res.render("listings/show.ejs", {
       listing,
       photos: getPhotos(listing),
+      initialQuote: quoteStay(listing.price ?? 0, hasSelectedDates ? stayNights(checkIn, checkOut).length : 3),
       preview: Boolean(req.listingPreview),
       bookingToday,
       selectedCheckIn: hasSelectedDates ? checkIn : "",

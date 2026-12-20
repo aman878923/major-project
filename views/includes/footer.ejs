@@ -1,13 +1,55 @@
-<footer class="modern-footer">
-  <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3 py-4">
-    <a href="/listings" class="d-inline-flex align-items-center gap-2 fw-bold">
-      <span class="brand-icon-box" aria-hidden="true"><i class="fa-solid fa-compass"></i></span>
-      Wanderlust
-    </a>
-    <nav class="d-flex flex-wrap gap-3 small fw-semibold" aria-label="Footer">
-      <a href="/listings">Explore stays</a>
-      <a href="/listings/new">Host a home</a>
-    </nav>
-    <span class="small text-muted">English (IN) ? INR</span>
+<footer class="modern-footer py-5">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <a href="/listings" class="d-inline-flex align-items-center gap-2 mb-2 text-decoration-none">
+          <span class="brand-icon-box" aria-hidden="true"><i class="fa-solid fa-compass"></i></span>
+          <span class="brand-title">Wanderlust</span>
+        </a>
+        <p class="text-muted small mb-0" style="max-width: 24rem;">
+          Thoughtfully curated homestays, villas, cabins, and coastal retreats for slow, memorable travel.
+        </p>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2 offset-lg-1">
+        <h3 class="footer-heading">Explore</h3>
+        <nav aria-label="Explore links">
+          <a href="/listings" class="footer-link">All stays</a>
+          <a href="/listings?category=beach" class="footer-link">Beachfront</a>
+          <a href="/listings?category=mountain" class="footer-link">Mountains</a>
+          <a href="/listings?category=pools" class="footer-link">Pools</a>
+        </nav>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <h3 class="footer-heading">Hosting</h3>
+        <nav aria-label="Hosting links">
+          <a href="/listings/new" class="footer-link">Host a home</a>
+          <a href="/listings/mine" class="footer-link">My listings</a>
+          <a href="/hosting/bookings" class="footer-link">Host bookings</a>
+          <a href="/hosting/availability" class="footer-link">Availability</a>
+        </nav>
+      </div>
+
+      <div class="col-12 col-md-4 col-lg-2">
+        <h3 class="footer-heading">Travelers</h3>
+        <nav aria-label="Traveler links">
+          <a href="/trips" class="footer-link">My trips</a>
+          <a href="/booking-notifications" class="footer-link">Notifications</a>
+          <% if (!currUser) { %>
+            <a href="/signup" class="footer-link">Sign up</a>
+            <a href="/login" class="footer-link">Log in</a>
+          <% } %>
+        </nav>
+      </div>
+    </div>
+
+    <div class="footer-bottom d-flex flex-wrap align-items-center justify-content-between gap-2 small text-muted">
+      <span>&copy; <%= new Date().getFullYear() %> Wanderlust. Crafted for memorable stays.</span>
+      <span class="d-inline-flex align-items-center gap-2">
+        <i class="bi bi-globe2" aria-hidden="true"></i>
+        English (IN) &middot; &#8377; INR
+      </span>
+    </div>
   </div>
 </footer>

@@ -19,6 +19,7 @@ router.route("/").get(WrapAsync(listingsController.index)).post(
 );
 // Keep existing search links working through the browse handler.
 router.get("/search", WrapAsync(listingsController.index));
+router.get("/price-estimate", listingsController.quote);
 router.post("/ai-search", rateLimit({
   windowMs: 60_000,
   limit: 5,
