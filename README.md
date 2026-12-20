@@ -1,177 +1,101 @@
-# 🌍 Wanderlust
+# Wanderlust
 
-A full-stack vacation rental and homestay platform inspired by Airbnb. **Wanderlust** allows users to discover, list, manage, and review unique accommodations worldwide.
+Wanderlust is a vacation-rental app built with Express, MongoDB, and server-rendered EJS. Guests can find and request stays. Hosts can publish listings, manage availability, and respond to booking requests.
 
----
+## What you can do
 
-## ✨ Features
+- **Find a stay.** Search by destination, keyword, category, guest count, dates, base nightly rate, or total stay budget. With dates selected, search shows the estimated stay total and excludes confirmed stays and host-blocked dates.
+- **Book a stay.** Review the price and send a request to the host. Use **My Trips** to follow its status, withdraw a pending request, or cancel an upcoming confirmed stay before check-in.
+- **Host a property.** Start from **Host a Home** or **My Listings**. Save and preview a private draft, set guest capacity and room details, choose amenities, and manage up to eight photos. Reorder saved photos and choose the cover image before publishing.
+- **Manage availability.** In **Availability Calendar**, hosts can see booked and open nights and block dates. In **Host Bookings**, they can accept or decline pending requests and cancel upcoming stays. MongoDB prevents overlapping confirmations and host blocks for the same nights.
+- **Set straightforward prices.** Hosts enter a nightly rate and an optional one-time cleaning fee that defaults to ₹0. Search, the host preview, and booking quotes use the same calculation. New requests save the price breakdown so later pricing changes do not change the quoted amount.
+- **Set a map location.** Hosts can search for a place and move the map pin before saving. Public listings show an approximate area. If the host provides an exact address, the confirmed guest sees it in **My Trips** before checkout. Listings without a saved pin still show the city and country.
+- **Get booking updates and leave reviews.** Booking status changes appear in **Booking Notifications**. Pending requests expire after 48 hours or at the end of the check-in date in UTC, whichever comes first. Signed-in users can also rate and review published listings.
+- **Use Gemini assistance.** With a Gemini key configured, guests can turn a plain-language search into editable filters. Hosts can generate and review listing title and description drafts.
 
-- 🔐 **Authentication & Authorization**
-  - Secure user signup, login, and logout powered by Passport.js.
-  - Role-based permissions: only listing owners can edit/delete their listings; only review authors can delete their reviews.
-  - Session management with persistent MongoDB store (`connect-mongo`).
+## Run locally
 
-- 🏡 **Listing Management (CRUD)**
-  - Browse all available properties with responsive photo cards and price details.
-  - Create new listings with multi-format image uploads.
-  - Edit property details, update pricing, location, and replace images.
-  - Delete listings with automatic cascading cleanup of associated reviews.
+Use Node.js 20.5.0, as pinned in `package.json`, and a running MongoDB instance or an Atlas connection. Use Cloudinary credentials to enable photo uploads.
 
-- ☁️ **Cloud Media Storage**
-  - Integrated with **Cloudinary** for scalable image hosting, delivery optimization, and on-the-fly transformations.
+1. Install the locked dependencies from the repository root.
 
-- ⭐ **Review & Rating System**
-  - Leave ratings (1 to 5 stars) and detailed comments on listings.
-  - Interactive review deletion with automatic reference cleanup in the database.
-
-- 🔍 **Search Functionality**
-  - Case-insensitive search across listing titles, descriptions, and locations.
-
-- 🛡️ **Data Validation & Error Handling**
-  - Server-side data validation using **Joi** schemas before database writes.
-  - Custom error handling (`ExpressError`, `WrapAsync`) and user-friendly flash notifications.
-
----
-
-## 🛠️ Tech Stack
-
-| Layer | Technology |
-|---|---|
-| **Runtime & Server** | [Node.js](https://nodejs.org/), [Express.js](https://expressjs.com/) |
-| **Database & ODM** | [MongoDB](https://www.mongodb.com/), [Mongoose](https://mongoosejs.com/) |
-| **Authentication** | [Passport.js](http://www.passportjs.org/), `passport-local`, `passport-local-mongoose` |
-| **Session Store** | `express-session`, `connect-mongo` |
-| **Template Engine** | [EJS](https://ejs.co/), `ejs-mate` |
-| **File Upload & Cloud** | [Multer](https://github.com/expressjs/multer), [Cloudinary](https://cloudinary.com/) (`multer-storage-cloudinary`) |
-| **Validation** | [Joi](https://joi.dev/) |
-| **Styling & UI** | HTML5, CSS3, Bootstrap, FontAwesome |
-
----
-
-## 📁 Project Structure
-
-```text
-major-project/
-├── app.js                   # Application entry point & middleware configuration
-├── cloudConfig.js           # Cloudinary SDK & Multer storage setup
-├── middleware.js            # Auth & authorization middlewares
-├── schema.js                # Joi validation schemas
-├── package.json             # Dependencies and scripts
-│
-├── models/                  # Mongoose data models
-│   ├── listing.js           # Listing schema & relationships
-│   ├── review.js            # Review schema & post-delete hooks
-│   └── user.js              # User schema with Passport plugin
-│
-├── controllers/             # Request handlers (MVC Controller layer)
-│   ├── listing.js           # Listings CRUD & search logic
-│   ├── reviewController.js  # Review creation & deletion logic
-│   └── users.js             # User authentication flow
-│
-├── routes/                  # Express RESTful route definitions
-│   ├── listings.js          # /listings routes
-│   ├── review.js            # /listings/:id/reviews routes
-│   └── user.js              # /signup, /login, /logout routes
-│
-├── views/                   # EJS templates
-│   ├── layouts/             # Master boilerplate layout
-│   ├── includes/            # Navbar, footer, and flash partials
-│   ├── listings/            # Index, show, new, and edit pages
-│   └── users/               # Login and signup forms
-│
-├── init/                    # Database seeding scripts
-│   ├── data.js              # Sample listings dataset
-│   └── index.js             # Seeding execution script
-│
-├── utils/                   # Async utilities & custom error classes
-│   ├── ExpressError.js
-│   └── WrapAsync.js
-│
-└── public/                  # Static assets (CSS, client-side JS)
-```
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- [Node.js](https://nodejs.org/) (v18 or higher recommended)
-- [MongoDB](https://www.mongodb.com/) (Local instance or MongoDB Atlas cluster)
-- [Cloudinary](https://cloudinary.com/) account for image uploads
-
----
-
-### Installation & Setup
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/aman878923/major-project.git
-   cd major-project
+   ```sh
+   npm ci
    ```
 
-2. **Install dependencies:**
-   ```bash
-   npm install
-   ```
+2. Create a `.env` file next to `app.js`. Replace the placeholders with your own credentials.
 
-3. **Configure Environment Variables:**
-   Create a `.env` file in the root directory and add the following keys:
    ```env
-   ATLASPASSWORD=your_mongodb_connection_uri
-   SECRET=your_session_secret_key
+   ATLASPASSWORD=mongodb://127.0.0.1:27017/wanderlust
+   SECRET=replace_with_a_long_random_session_secret
    CLOUD_NAME=your_cloudinary_cloud_name
    CLOUD_API_KEY=your_cloudinary_api_key
    CLOUD_API_SECRET=your_cloudinary_api_secret
+
+   # Optional integrations
+   GEMINI_API_KEY=
+   GEMINI_MODEL=gemini-3.5-flash-lite
+   OPEN_METEO_API_KEY=
    ```
 
-4. **(Optional) Seed the Database:**
-   Populate the database with sample listing data:
-   ```bash
-   node init/index.js
-   ```
+   | Variable | Purpose |
+   |---|---|
+   | `ATLASPASSWORD` | The full MongoDB URI for listings, bookings, and sessions. If omitted, the app uses the local URI above. |
+   | `SECRET` | The session-signing secret. Set a unique value for deployments. |
+   | `CLOUD_NAME`, `CLOUD_API_KEY`, `CLOUD_API_SECRET` | Cloudinary settings for listing photo uploads. |
+   | `GEMINI_API_KEY` | Optional key for AI search and listing copy. |
+   | `GEMINI_MODEL` | Optional Gemini model override. Defaults to `gemini-3.5-flash-lite`. |
+   | `OPEN_METEO_API_KEY` | Optional key for the customer geocoding endpoint. Without a key, the app uses the public Open-Meteo geocoding endpoint for place suggestions. |
 
-5. **Start the Application:**
-   ```bash
+   When `NODE_ENV=production`, supply these values through the deployment environment because the app only loads `.env` outside production.
+
+3. Start the server.
+
+   ```sh
    node app.js
    ```
 
-6. **Open in Browser:**
-   Visit [`http://localhost:8000`](http://localhost:8000) in your web browser.
+   Open [localhost:8000](http://localhost:8000). The root page redirects to `/listings`.
 
----
+### Optional demo data
 
-## 🛣️ API & Route Map
+Run `node init/index.js` against a disposable development database. **This replaces all existing listings and reviews.** The seed script tries the configured MongoDB URI first and falls back to local MongoDB if the connection fails. It leaves booking records in place, so start with a fresh database if you want a clean booking demo.
 
-### Listings (`/listings`)
-| Method | Route | Description | Auth Required |
-|---|---|---|:---:|
-| `GET` | `/listings` | Display all listings | No |
-| `GET` | `/listings/search` | Search listings by query | No |
-| `GET` | `/listings/new` | Render form to create new listing | Yes |
-| `POST` | `/listings` | Create a new listing with image | Yes |
-| `GET` | `/listings/:id` | Show details of a specific listing | No |
-| `GET` | `/listings/:id/edit` | Render edit form for a listing | Yes (Owner) |
-| `PUT` | `/listings/:id` | Update an existing listing | Yes (Owner) |
-| `DELETE` | `/listings/:id` | Delete a listing and its reviews | Yes (Owner) |
+The seed creates `demo_host` and `traveler_alex` if they do not already exist. Both newly created demo accounts use the local demo password `wanderlust123`.
 
-### Reviews (`/listings/:id/reviews`)
-| Method | Route | Description | Auth Required |
-|---|---|---|:---:|
-| `POST` | `/listings/:id/reviews` | Add a review to a listing | Yes |
-| `POST` | `/listings/:id/reviews/:reviewId` | Delete a specific review | Yes (Author) |
+## Main pages
 
-### User Auth (`/`)
-| Method | Route | Description |
-|---|---|---|
-| `GET` | `/signup` | Render signup form |
-| `POST` | `/signup` | Register new user & auto-login |
-| `GET` | `/login` | Render login form |
-| `POST` | `/login` | Authenticate user session |
-| `GET` | `/logout` | Terminate user session |
+| Path | Purpose |
+|---|---|
+| `/`, `/listings` | Browse and search published listings |
+| `/listings/new`, `/listings/mine` | Create and manage your listings |
+| `/listings/:id` | View a published listing and request a stay |
+| `/listings/:id/edit`, `/listings/:id/preview` | Edit and preview a listing as its owner |
+| `/trips` | View and manage your booking requests and stays |
+| `/hosting/bookings` | Respond to requests and manage confirmed stays |
+| `/hosting/availability` | View or block nights on your listings |
+| `/booking-notifications` | View in-app booking activity |
+| `/signup`, `/login` | Create an account or sign in |
+| `/health` | Check that the HTTP server is responding |
 
----
+## Project layout
 
-## 📄 License
+```text
+app.js          Express entry point, middleware, and route registration
+routes/         Listing, booking, review, and authentication routes
+controllers/    Request handlers and host or guest workflows
+models/         Mongoose models for listings, bookings, users, and reviews
+schema.js       Joi validation rules
+views/          EJS pages, layouts, and shared components
+public/         Styles and browser scripts
+utils/          Shared pricing, date, media, and Gemini helpers
+init/           Development seed data and script
+```
 
-This project is licensed under the [ISC License](LICENSE).
+The main stack is Node.js, Express, MongoDB, Mongoose, EJS, and Bootstrap. Passport handles authentication, `connect-mongo` stores sessions, and Multer and Cloudinary handle uploads. Maps use Leaflet and OpenStreetMap tiles, with place suggestions from Open-Meteo geocoding.
+
+`npm test` is a placeholder. For a quick manual check, publish a listing as a host, request a stay from a second account, accept it as the host, and check that it appears as confirmed in **My Trips** and unavailable for overlapping dates.
+
+## License
+
+ISC, as declared in `package.json`.

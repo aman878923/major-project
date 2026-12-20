@@ -50,7 +50,7 @@
         Handpicked villas, mountain cabins, and serene escapes across India and beyond.
       </p>
       <form action="/listings" method="get" class="browse-search" role="search" aria-label="Find stays">
-        <% for (const name of ["category", "sort", "minPrice", "maxPrice", "minTotal", "maxTotal", "checkIn", "checkOut", "guests"]) { %>
+        <% for (const name of ["category", "sort", "minPrice", "maxPrice", "minTotal", "maxTotal", "checkIn", "checkOut", "guests", "recommend"]) { %>
           <% if (filters[name] !== null && filters[name] !== "") { %>
             <input type="hidden" name="<%= name %>" value="<%= filters[name] %>" />
           <% } %>
@@ -135,6 +135,7 @@
 <!-- Structured Filters Bar -->
 <div class="container mt-3" id="browseFilters">
   <form action="/listings" method="get" class="browse-filters" aria-label="Filter listings">
+    <% if (filters.recommend) { %><input type="hidden" name="recommend" value="1"><% } %>
     <% if (filters.search) { %><input type="hidden" name="search" value="<%= filters.search %>" /><% } %>
     <% if (activeCategory !== "all") { %><input type="hidden" name="category" value="<%= activeCategory %>" /><% } %>
 
@@ -228,6 +229,9 @@
 <!-- Listings Grid Section -->
 <section class="listings-section pt-3 pb-4">
   <div class="container">
+    <% if (recommendation) { %>
+      <%- include("../includes/stay-recommendation") %>
+    <% } %>
     <% if (allListing && allListing.length > 0) { %>
     <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4" id="listingsGrid">
       <% for (let listing of allListing) { %>

@@ -134,6 +134,8 @@ const listingsController = {
       if (value != null && value !== "") params.set(name, value);
     }
     if (!params.size) return fail("No search filters were found. Try adding a destination, dates, or a nightly budget.");
+    if (!params.has("sort")) params.set("sort", "rating-desc");
+    params.set("recommend", "1");
     req.flash("success", "Review the filters Gemini found and adjust them as needed.");
     return res.redirect(303, `/listings?${params}#browseFilters`);
   },
@@ -151,9 +153,11 @@ const listingsController = {
       checkIn: Number.isFinite(parseDate(checkIn)) ? checkIn : "",
       checkOut: Number.isFinite(parseDate(checkOut)) ? checkOut : "",
       guests: typeof guests === "string" && /^[1-9]\d*$/.test(guests) ? guests : "",
+      recommend: req.query.recommend === "1" ? "1" : "",
     };
     const activeCategory = filters.category || "all";
     const conditions = [{ status: { $ne: "draft" } }];
+    if (filters.recommend) conditions.push({ price: { $type: "number", $gte: 0 } });
 
     if (filters.search) {
       const pattern = new RegExp(escapeRegex(filters.search), "i");
@@ -239,10 +243,18 @@ const listingsController = {
         },
       },
     ];
-    const sortByTotal = nights && ["price-asc", "price-desc"].includes(filters.sort);
+    const sortByTotal = nights && (["price-asc", "price-desc"].includes(filters.sort)
+      || (filters.recommend && filters.sort === "rating-desc"));
+    const priceField = sortByTotal ? "stayTotal" : "price";
+    let resultSort = sortOptions[filters.sort];
+    if (filters.recommend && filters.sort === "rating-desc") {
+      resultSort = { avgRating: -1, reviewCount: -1, [priceField]: 1, _id: 1 };
+    } else if (sortByTotal) {
+      resultSort = { stayTotal: resultSort.price, _id: 1 };
+    }
     const pageStages = [
       ...(sortByTotal ? [{ $addFields: { stayTotal: stayTotalExpression(nights) } }] : []),
-      { $sort: sortByTotal ? { stayTotal: sortOptions[filters.sort].price, _id: 1 } : sortOptions[filters.sort] },
+      { $sort: resultSort },
       { $skip: offset },
       { $limit: pageSize },
     ];
@@ -276,6 +288,7 @@ const listingsController = {
       stayQuery: stayParams.size ? `?${stayParams}#bookingCard` : "",
       nights,
       quoteStay,
+      recommendation: filters.recommend && currentPage === 1 ? allListing[0] : null,
       aiSearchEnabled: Boolean(process.env.GEMINI_API_KEY?.trim()),
       bookingToday: today(),
     });

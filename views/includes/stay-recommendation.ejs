@@ -1,0 +1,29 @@
+<%
+  const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
+  const stayTotal = nights ? quoteStay(recommendation.price, nights, recommendation.cleaningFee).total : null;
+  const price = nights ? stayTotal : recommendation.price;
+  const budget = nights ? filters.maxTotal : filters.maxPrice;
+  const rated = recommendation.reviewCount > 0 && Number.isFinite(recommendation.avgRating);
+  const rating = rated
+    ? `Rated ${recommendation.avgRating.toFixed(1)}/5 from ${recommendation.reviewCount} ${recommendation.reviewCount === 1 ? "review" : "reviews"}`
+    : "";
+  const reason = filters.sort === "price-asc"
+    ? (nights ? "Lowest stay total among the matches" : "Lowest base nightly rate among the matches")
+    : filters.sort === "rating-desc"
+      ? (rated ? `Highest-rated match. ${rating}` : "Lowest-priced match. No matching stays have ratings yet")
+      : rating;
+  const facts = [];
+  if (filters.guests) facts.push(`fits ${filters.guests} ${filters.guests === "1" ? "guest" : "guests"}`);
+  if (nights) facts.push(`is available for your ${nights}-night stay`);
+  if (Number.isFinite(price)) facts.push(`costs ${money.format(price)} ${nights ? "total" : "per night at the base rate"}`);
+  const withinBudget = budget !== null && Number.isFinite(price) && price <= budget;
+  const budgetNote = withinBudget && price < budget ? ` (${money.format(budget - price)} under budget)` : "";
+%>
+<aside class="border rounded-4 p-3 p-md-4 mb-4" aria-labelledby="recommendedStay">
+  <p class="small fw-semibold text-brand mb-1"><i class="bi bi-stars me-1" aria-hidden="true"></i> Recommended for your search</p>
+  <h2 class="h5 mb-1" id="recommendedStay"><%= recommendation.title %></h2>
+  <p class="small text-muted mb-2"><%= [recommendation.location, recommendation.country].filter(Boolean).join(", ") %></p>
+  <% if (reason) { %><p class="mb-1"><%= reason %>.</p><% } %>
+  <% if (facts.length) { %><p class="mb-3">This stay <%= new Intl.ListFormat("en", { type: "conjunction" }).format(facts) %><%= budgetNote %>.</p><% } %>
+  <a class="btn btn-sm btn-brand-outline" href="/listings/<%= recommendation._id %><%= stayQuery %>">View recommended stay</a>
+</aside>

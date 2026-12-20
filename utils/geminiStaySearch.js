@@ -12,6 +12,7 @@ async function interpretStaySearch(prompt, categories) {
     "Use search for a city, region, country, or short literal listing keyword. Omit subjective descriptions.",
     "Prices are in INR. Use minPrice/maxPrice for nightly budgets and minTotal/maxTotal for whole-stay budgets. Leave other currencies unset.",
     "Use null for unspecified or unsupported values. Guest count is the total number requested.",
+    "Set sort to price-asc if the guest asks for the cheapest stay, or rating-desc if they ask for a highly rated stay. Otherwise leave sort null.",
   ].join(" "), prompt, {
     type: "object",
     properties: {
@@ -24,6 +25,7 @@ async function interpretStaySearch(prompt, categories) {
       checkIn: { type: ["string", "null"] },
       checkOut: { type: ["string", "null"] },
       guests: { type: ["integer", "null"] },
+      sort: { type: ["string", "null"], enum: ["price-asc", "rating-desc", null] },
     },
     additionalProperties: false,
   });
@@ -37,6 +39,7 @@ async function interpretStaySearch(prompt, categories) {
     checkIn: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).allow(null),
     checkOut: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).allow(null),
     guests: Joi.number().integer().positive().allow(null),
+    sort: Joi.string().valid("price-asc", "rating-desc").allow(null),
   }).required();
   const { error, value } = schema.validate(output, { convert: false });
   if (error) throw new Error("Gemini returned invalid stay filters");
