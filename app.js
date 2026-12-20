@@ -9,6 +9,9 @@ if (process.env.NODE_ENV != "production") {
 const express = require("express");
 const app = express();
 const port = 8000;
+
+// Trust the first reverse proxy hop (e.g. Render) so req.ip, req.protocol, and express-rate-limit work accurately
+app.set("trust proxy", 1);
 const path = require("path");
 const ejsMate = require("ejs-mate");
 const morgan = require("morgan");
