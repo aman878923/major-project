@@ -1,16 +1,23 @@
 const mongoose = require("mongoose");
 const amenityOptions = require("../utils/amenities");
 const Schema = mongoose.Schema;
+const photoSchema = new Schema({ url: String, filename: String }, { _id: false });
 
 const listingSchema = new Schema({
   title: {
     type: String,
-    required: true,
+    required() { return this.status !== "draft"; },
   },
   image: {
    url:String,
    filename:String
   },
+  photos: [photoSchema],
+  status: { type: String, enum: ["draft", "published"], default: "published" },
+  maxGuests: { type: Number, min: 1, max: 30, default: 4 },
+  bedrooms: { type: Number, min: 0, max: 50 },
+  beds: { type: Number, min: 0, max: 100 },
+  bathrooms: { type: Number, min: 0, max: 50 },
   description: String,
   price: Number,
   location: String,
@@ -34,7 +41,7 @@ const listingSchema = new Schema({
     type: Schema.Types.ObjectId,
     ref: "User",
   },
-});
+}, { optimisticConcurrency: true });
 
 // Database Performance Indexes
 listingSchema.index({ category: 1 });

@@ -18,7 +18,7 @@ const reviewController = {
 
   createReview: async (req, res) => {
     let { id } = req.params;
-    let resultListing = await Listing.findById(id);
+    let resultListing = await Listing.findOne({ _id: id, status: { $ne: "draft" } });
     if (!resultListing) {
       req.flash("error", "Listing does not exist");
       return res.redirect("/listings");

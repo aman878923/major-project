@@ -67,7 +67,7 @@ module.exports.show = (hosting) => async (req, res) => {
 module.exports.create = async (req, res) => {
   const { id } = req.params;
   if (!mongoose.isObjectIdOrHexString(id)) throw new ExpressError(404, "Listing not found");
-  const listing = await Listing.findById(id).select("title owner price");
+  const listing = await Listing.findOne({ _id: id, status: { $ne: "draft" } }).select("title owner price maxGuests");
   if (!listing) throw new ExpressError(404, "Listing not found");
 
   const path = `/listings/${id}#bookingCard`;
@@ -81,8 +81,8 @@ module.exports.create = async (req, res) => {
   if (!bookedNights.length) {
     return flashBack(req, res, path, "error", "Choose a current or future check-in and a stay of 1–90 nights.");
   }
-  if (!["1", "2", "3", "4"].includes(guests)) {
-    return flashBack(req, res, path, "error", "Choose between 1 and 4 guests.");
+  if (typeof guests !== "string" || !/^[1-9]\d*$/.test(guests) || Number(guests) > listing.maxGuests) {
+    return flashBack(req, res, path, "error", `This listing allows up to ${listing.maxGuests} guests.`);
   }
 
   const base = listing.price * bookedNights.length;

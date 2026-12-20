@@ -1,13 +1,26 @@
 <% layout("/layouts/boilerplate") %>
-<% const canRequestBooking = currUser && listing.owner && !listing.owner._id.equals(currUser._id); %>
+<%
+  const canRequestBooking = !preview && currUser && listing.owner && !listing.owner._id.equals(currUser._id);
+  const coverUrl = photos[0]?.url || "https://images.unsplash.com/photo-1564013799919-ab600027ffc6";
+%>
 
 <div class="listing-container">
   <!-- Header Section -->
   <section class="listing-header">
     <div class="container">
+      <% if (preview) { %>
+        <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <span><%= listing.status === "draft" ? "Draft preview · Only you can see this listing" : "Owner preview" %></span>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="/listings/<%= listing._id %>/edit" class="btn btn-sm btn-brand-outline">Edit listing</a>
+            <a href="/hosting/availability?listing=<%= listing._id %>" class="btn btn-sm btn-brand-outline">Set availability</a>
+            <a href="/listings/mine" class="btn btn-sm btn-brand-outline">My Listings</a>
+          </div>
+        </div>
+      <% } %>
       <a class="back-link" href="/listings"><i class="bi bi-arrow-left" aria-hidden="true"></i> Explore stays</a>
       <div class="header-content">
-        <h1 class="display-5 fw-bold"><%= listing.title %></h1>
+        <h1 class="display-5 fw-bold"><%= listing.title || "Untitled listing" %></h1>
         <div class="header-meta flex-wrap align-items-center justify-content-between gap-2">
           <div class="d-flex align-items-center gap-2 flex-wrap">
             <span class="owner-badge">
@@ -28,6 +41,7 @@
               <% } %>
             <% } %>
           </div>
+          <% if (!preview) { %>
           <div class="d-flex align-items-center gap-2">
             <button class="btn btn-sm btn-brand-outline rounded-pill px-3" id="shareStayBtn" type="button" title="Share property link">
               <i class="bi bi-share me-1 text-danger"></i> <span id="shareBtnText">Share</span>
@@ -36,6 +50,7 @@
               <i class="fa-regular fa-heart me-1 text-danger" id="saveStayIcon"></i> <span id="saveStayText">Save</span>
             </button>
           </div>
+          <% } %>
         </div>
       </div>
     </div>
@@ -46,11 +61,22 @@
     <div class="container">
       <div class="gallery-wrapper">
         <img
-          src="<%= listing.image?.url || "https://images.unsplash.com/photo-1564013799919-ab600027ffc6" %>"
+          src="<%= coverUrl %>"
           alt="<%= listing.title %>"
           class="main-image"
         />
       </div>
+      <% if (photos.length > 1) { %>
+        <div class="row row-cols-2 row-cols-md-4 g-2 mt-1">
+          <% for (const [index, photo] of photos.slice(1).entries()) { %>
+            <div class="col">
+              <a href="<%= photo.url %>" target="_blank" rel="noopener">
+                <img src="<%= photo.url %>" class="rounded w-100" style="aspect-ratio: 4/3; object-fit: cover" loading="lazy" alt="<%= listing.title || 'Property' %> photo <%= index + 2 %>">
+              </a>
+            </div>
+          <% } %>
+        </div>
+      <% } %>
     </div>
   </section>
 
@@ -62,11 +88,18 @@
           <!-- Description & Highlights -->
           <div class="detail-card">
             <h2 class="fw-bold mb-3">About this place</h2>
+            <ul class="list-inline">
+              <% for (const [amount, label] of [[listing.maxGuests, "guest"], [listing.bedrooms, "bedroom"], [listing.beds, "bed"], [listing.bathrooms, "bathroom"]]) { %>
+                <% if (amount != null) { %><li class="list-inline-item me-3"><%= amount %> <%= amount === 1 ? label : label + "s" %></li><% } %>
+              <% } %>
+            </ul>
             <p class="lead text-secondary"><%= listing.description %></p>
+            <% if (listing.price != null) { %>
             <div class="price-tag">
               <span class="amount">₹<%= listing.price.toLocaleString("en-IN") %></span>
               <span class="per-night">per night</span>
             </div>
+            <% } %>
 
             <% if (selectedAmenities.length > 0) { %>
             <div class="amenities-box mt-4 pt-4 border-top">
@@ -156,7 +189,7 @@
             </div>
             <% } %>
 
-            <% if (currUser) { %>
+            <% if (currUser && !preview) { %>
             <div class="leave-review-box p-4 rounded-4 border mb-4">
               <h5 class="fw-bold mb-3"><i class="bi bi-pencil-square text-danger me-2"></i>Leave a Review</h5>
               <form
@@ -266,6 +299,7 @@
         <!-- Right Column: Sticky Booking Widget & Map -->
         <div class="col-lg-4">
           <!-- Sticky Reservation Card -->
+          <% if (!preview && listing.price != null) { %>
           <div class="booking-sticky-card mb-4" id="bookingCard">
             <div class="booking-card-header d-flex justify-content-between align-items-baseline mb-3">
               <div>
@@ -301,8 +335,8 @@
               <div class="p-2">
                 <label for="bookingGuests" class="form-label x-small text-muted text-uppercase fw-bold mb-0">Guests</label>
                 <select id="bookingGuests" name="guests" class="form-select border-0 p-0 shadow-none bg-transparent">
-                  <% for (const count of ["1", "2", "3", "4"]) { %>
-                    <option value="<%= count %>" <%= selectedGuests === count ? "selected" : "" %>><%= count %> <%= count === "1" ? "guest" : "guests" %></option>
+                  <% for (let count = 1; count <= listing.maxGuests; count++) { %>
+                    <option value="<%= count %>" <%= selectedGuests === count ? "selected" : "" %>><%= count %> <%= count === 1 ? "guest" : "guests" %></option>
                   <% } %>
                 </select>
               </div>
@@ -349,6 +383,7 @@
             </div>
           </div>
 
+          <% } %>
           <!-- Map Section -->
           <div class="map-card">
             <div class="map-card-header">
@@ -388,7 +423,7 @@
         </div>
         <div class="modal-body p-4">
           <div class="d-flex gap-3 mb-3">
-            <img src="<%= listing.image.url %>" alt="<%= listing.title %>" class="rounded-3" style="width: 80px; height: 80px; object-fit: cover;" />
+            <img src="<%= coverUrl %>" alt="<%= listing.title %>" class="rounded-3" style="width: 80px; height: 80px; object-fit: cover;" />
             <div>
               <h6 class="fw-bold mb-1"><%= listing.title %></h6>
               <p class="text-muted small mb-0"><i class="bi bi-geo-alt me-1"></i><%= listing.location %>, <%= listing.country %></p>
@@ -883,8 +918,8 @@
     const reserveBtn = document.getElementById("reserveBtn");
     const estimateHelp = document.getElementById("estimateHelp");
     const bookingForm = document.getElementById("bookingRequestForm");
-    const bookedStays = JSON.parse(bookingForm.dataset.bookedStays);
-    const maxNights = Number(bookingForm.dataset.maxNights);
+    const bookedStays = JSON.parse(bookingForm?.dataset.bookedStays || "[]");
+    const maxNights = Number(bookingForm?.dataset.maxNights);
 
     if (checkinInput && checkoutInput) {
       const addDays = (value, days) => {

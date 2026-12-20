@@ -7,10 +7,11 @@ const User = require("../models/user.js");
 const Review = require("../models/review");
 const ExpressError = require("../utils/ExpressError");
 const { listingSchema } = require("../schema.js");
-const { cloudinary } = require("../cloudConfig.js");
+const { getPhotos, arrangePhotos, destroyPhotos } = require("../utils/listingPhotos");
 const amenityOptions = require("../utils/amenities");
 const { parseDate, stayNights } = require("../utils/bookingDates");
 const { interpretStaySearch, MAX_PROMPT_LENGTH } = require("../utils/geminiStaySearch");
+const generateGeminiJson = require("../utils/generateGeminiJson");
 
 
 const categoryKeywordMap = {
@@ -45,7 +46,67 @@ function parsePrice(value) {
   return Number.isFinite(price) ? price : null;
 }
 
+async function saveListing(req, res, listing) {
+  const uploads = req.files || [];
+  const previous = getPhotos(listing);
+  try {
+    const { value, error } = listingSchema.validate(req.body);
+    if (error) throw new ExpressError(400, error.message);
+    const { intent, photoOrder, removePhoto, coverPhoto, revision, image, ...details } = value;
+    if (!listing.isNew && revision !== undefined && revision !== (listing.__v ?? 0)) {
+      throw new ExpressError(409, "The listing changed while you were editing. Reload it and try again.");
+    }
+    const photos = arrangePhotos(listing, uploads, { photoOrder, removePhoto, coverPhoto, image });
+    const draft = intent === "draft";
+    if (draft && !listing.isNew && listing.status !== "draft") {
+      throw new ExpressError(400, "A published listing cannot be moved back to draft.");
+    }
+    if (!draft && !photos.length && (listing.isNew || listing.status === "draft" || previous.length)) {
+      throw new ExpressError(400, "Add at least one photo before publishing.");
+    }
+    details.category = details.category?.length ? [].concat(details.category) : ["trending"];
+    for (const key of ["price", "bedrooms", "beds", "bathrooms"]) {
+      if (req.body[key] === "") details[key] = undefined;
+    }
+    Object.assign(listing, details, { status: draft ? "draft" : "published", photos, image: photos[0] });
+    await listing.save();
+  } catch (error) {
+    await destroyPhotos(uploads);
+    if (error.name === "VersionError" || error.name === "DocumentNotFoundError") {
+      throw new ExpressError(409, "The listing changed while you were editing. Reload it and try again.");
+    }
+    throw error;
+  }
+  const retained = new Set(getPhotos(listing).map((photo) => photo.filename));
+  await destroyPhotos(previous.filter((photo) => !retained.has(photo.filename)));
+  req.flash("success", listing.status === "draft" ? "Draft saved." : "Listing saved.");
+  res.redirect(303, `/listings/${listing._id}${listing.status === "draft" ? "/preview" : ""}`);
+}
+
 const listingsController = {
+  draftCopy: async (req, res) => {
+    if (!req.session.bookingToken || req.body?.token !== req.session.bookingToken) {
+      return res.status(403).json({ error: "Reload the form and try again." });
+    }
+    const notes = typeof req.body.notes === "string" ? req.body.notes.trim() : "";
+    if (!notes || notes.length > 4000) return res.status(400).json({ error: "Enter property details before generating a draft." });
+    try {
+      const copy = await generateGeminiJson(
+        "Write an accurate vacation listing title and description using only the property facts supplied. Do not invent amenities, room counts, surroundings, or policies. Use plain text. Keep the title under 120 characters and the description under 1500 characters.",
+        notes,
+        { type: "object", properties: { title: { type: "string" }, description: { type: "string" } },
+          required: ["title", "description"], additionalProperties: false }
+      );
+      if (typeof copy?.title !== "string" || !copy.title.trim() || copy.title.length > 120
+        || typeof copy.description !== "string" || !copy.description.trim() || copy.description.length > 1500) {
+        throw new Error("Invalid listing copy");
+      }
+      return res.json({ title: copy.title.trim(), description: copy.description.trim() });
+    } catch {
+      return res.status(503).json({ error: "Gemini is temporarily unavailable. You can continue editing the listing." });
+    }
+  },
+
   aiSearch: async (req, res) => {
     const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
     const fail = (message) => {
@@ -84,7 +145,7 @@ const listingsController = {
       guests: typeof guests === "string" && /^[1-9]\d*$/.test(guests) ? guests : "",
     };
     const activeCategory = filters.category || "all";
-    const conditions = [];
+    const conditions = [{ status: { $ne: "draft" } }];
 
     if (filters.search) {
       const pattern = new RegExp(escapeRegex(filters.search), "i");
@@ -118,8 +179,13 @@ const listingsController = {
     if (!filterError && hasDates && !stayNights(filters.checkIn, filters.checkOut).length) {
       filterError = `Choose valid check-in and checkout dates for a stay of 1–${maxNights} nights.`;
     }
-    if (!filterError && guests && !["1", "2", "3", "4"].includes(filters.guests)) {
-      filterError = "Wanderlust supports stays of 1 to 4 guests.";
+    if (!filterError && guests && !(Number(filters.guests) >= 1 && Number(filters.guests) <= 30)) {
+      filterError = "Choose between 1 and 30 guests.";
+    }
+    if (!filterError && filters.guests) {
+      const count = Number(filters.guests);
+      const capacity = { maxGuests: { $gte: count } };
+      conditions.push(count <= 4 ? { $or: [capacity, { maxGuests: { $exists: false } }] } : capacity);
     }
     if (!filterError && hasDates) {
       const unavailable = await Booking.distinct("listing", {
@@ -191,13 +257,15 @@ const listingsController = {
 
   // New - Show form to create new listing
   renderNewForm: (req, res) => {
-    res.render("listings/new.ejs", { amenityOptions });
+    res.render("listings/new.ejs", { amenityOptions, bookingToken: req.session.bookingToken, aiCopyEnabled: Boolean(process.env.GEMINI_API_KEY?.trim()) });
   },
 
   // Show - Show details of one listing (optimized to single DB query)
   show: async (req, res) => {
     let { id } = req.params;
-    let listing = await Listing.findById(id)
+    let listing = await Listing.findOne(req.listingPreview
+      ? { _id: id, owner: req.user._id }
+      : { _id: id, status: { $ne: "draft" } })
       .populate({
         path: "reviews",
         populate: {
@@ -207,7 +275,7 @@ const listingsController = {
       })
       .populate("owner", "username email");
 
-    if (!listing) {
+    if (!listing || (listing.status === "draft" && !req.listingPreview)) {
       req.flash("error", "Listing does not exist");
       return res.redirect("/listings");
     }
@@ -237,10 +305,13 @@ const listingsController = {
 
     res.render("listings/show.ejs", {
       listing,
+      photos: getPhotos(listing),
+      preview: Boolean(req.listingPreview),
       bookingToday,
       selectedCheckIn: hasSelectedDates ? checkIn : "",
       selectedCheckOut: hasSelectedDates ? checkOut : "",
-      selectedGuests: ["1", "2", "3", "4"].includes(guests) ? guests : "2",
+      selectedGuests: /^\d+$/.test(typeof guests === "string" ? guests : "") && Number(guests) >= 1 && Number(guests) <= listing.maxGuests
+        ? Number(guests) : Math.min(2, listing.maxGuests),
       maxNights,
       bookedStays,
       bookingToken: req.session.bookingToken,
@@ -253,106 +324,42 @@ const listingsController = {
     });
   },
 
-  // Create - Create a new listing
-  create: async (req, res) => {
-    let listingData = req.body;
-    if (listingData.category) {
-      if (typeof listingData.category === "string") {
-        listingData.category = [listingData.category];
-      }
-    } else {
-      listingData.category = ["trending"];
-    }
+  create: (req, res) => saveListing(req, res, new Listing({ owner: req.user._id })),
 
-    const listingNew = new Listing(listingData);
-    if (req.file) {
-      let rawUrl = req.file.path;
-      // Cloudinary Auto Optimization: WebP format + smart compression
-      let url = rawUrl.includes("/upload/")
-        ? rawUrl.replace("/upload/", "/upload/q_auto,f_auto,w_1200/")
-        : rawUrl;
-      let filename = req.file.filename;
-      listingNew.image = { url, filename };
-    }
-
-    listingNew.owner = req.user._id;
-    await listingNew.save();
-    req.flash("success", "new listing created");
-    res.redirect("/listings");
+  mine: async (req, res) => {
+    const listings = await Listing.find({ owner: req.user._id }).sort({ _id: -1 }).lean();
+    res.render("listings/mine.ejs", { listings });
   },
 
-  // Edit - Show form to edit listing
+  preview: async (req, res) => {
+    req.listingPreview = true;
+    return listingsController.show(req, res);
+  },
+
   renderEditForm: async (req, res) => {
-    let { id } = req.params;
-    let listing = await Listing.findById(id);
-
-    if (!listing) {
-      req.flash("error", "listing does not exist");
-      return res.redirect("/listings");
-    }
-    let originalImgUrl = listing.image ? listing.image.url : "";
-    let modifiedImgUrl = originalImgUrl ? originalImgUrl.replace(
-      "/upload",
-      "/upload/ar_1:1,c_auto,g_auto,w_200/r_50:50:50:50"
-    ) : "";
-    res.render("listings/update.ejs", { listing, modifiedImgUrl, amenityOptions });
+    const listing = await Listing.findOne({ _id: req.params.id, owner: req.user._id });
+    if (!listing) throw new ExpressError(404, "Listing not found");
+    res.render("listings/update.ejs", {
+      listing, photos: getPhotos(listing), amenityOptions, bookingToken: req.session.bookingToken,
+      aiCopyEnabled: Boolean(process.env.GEMINI_API_KEY?.trim()),
+    });
   },
 
-  // Update - Update a listing
   update: async (req, res) => {
-    let { id } = req.params;
-    let updateListing = req.body;
-
-    let listing = await Listing.findById(id);
+    const listing = await Listing.findOne({ _id: req.params.id, owner: req.user._id });
     if (!listing) {
-      req.flash("error", "listing does not exist");
-      return res.redirect("/listings");
+      await destroyPhotos(req.files || []);
+      throw new ExpressError(404, "Listing not found");
     }
-
-    if (updateListing.category) {
-      if (typeof updateListing.category === "string") {
-        updateListing.category = [updateListing.category];
-      }
-    } else {
-      updateListing.category = ["trending"];
-    }
-
-    if (typeof req.file != "undefined") {
-      // Remove old image from Cloudinary if it exists
-      if (listing.image && listing.image.filename) {
-        try {
-          await cloudinary.uploader.destroy(listing.image.filename);
-        } catch (err) {
-          console.error("Cloudinary old image deletion error:", err);
-        }
-      }
-      let rawUrl = req.file.path;
-      let url = rawUrl.includes("/upload/")
-        ? rawUrl.replace("/upload/", "/upload/q_auto,f_auto,w_1200/")
-        : rawUrl;
-      let filename = req.file.filename;
-      listing.image = { url, filename };
-    }
-
-    Object.assign(listing, updateListing);
-    await listing.save();
-
-    req.flash("success", "listing updated");
-    res.redirect(`/listings/${id}`);
+    return saveListing(req, res, listing);
   },
+
   // Delete - Delete a listing
   delete: async (req, res) => {
     let { id } = req.params;
     let delListing = await Listing.findByIdAndDelete(id);
     if (delListing) {
-      // Remove image from Cloudinary
-      if (delListing.image && delListing.image.filename) {
-        try {
-          await cloudinary.uploader.destroy(delListing.image.filename);
-        } catch (err) {
-          console.error("Cloudinary image deletion error:", err);
-        }
-      }
+      await destroyPhotos(getPhotos(delListing));
       // Remove associated reviews
       if (delListing.reviews && delListing.reviews.length > 0) {
         await Review.deleteMany({ _id: { $in: delListing.reviews } });
@@ -372,19 +379,6 @@ const listingsController = {
     res.redirect("/listings");
   },
   
-  // Validation middleware
-  validateListing: (req, res, next) => {
-    let result = listingSchema.validate(req.body);
-    if (result.error) {
-      let errMsg = result.error.details.map((el) => el.message).join(",");
-      throw new ExpressError(400, errMsg);
-    } else {
-      if (result.value.amenities !== undefined) {
-        req.body.amenities = result.value.amenities;
-      }
-      next();
-    }
-  },
 };
 
 module.exports = listingsController;

@@ -2,12 +2,25 @@ const joi = require("joi");
 const amenityOptions = require("./utils/amenities");
 //validation schema for listings
 
+const listingText = (max) => joi.string().trim().max(max).when("intent", {
+  is: "draft", then: joi.allow(""), otherwise: joi.required(),
+});
+const roomCount = (max) => joi.number().integer().min(0).max(max).empty("");
 module.exports.listingSchema = joi.object({
-  title: joi.string().required(),
-  description: joi.string().required(),
-  location: joi.string().required(),
-  country: joi.string().required(),
-  price: joi.number().required().min(0),
+  intent: joi.string().valid("draft", "publish").default("publish"),
+  title: listingText(120),
+  description: listingText(5000),
+  location: listingText(120),
+  country: listingText(120),
+  price: joi.number().min(0).empty("").when("intent", { is: "draft", otherwise: joi.required() }),
+  maxGuests: joi.number().integer().min(1).max(30).empty(""),
+  bedrooms: roomCount(50),
+  beds: roomCount(100),
+  bathrooms: joi.number().min(0).max(50).multiple(0.5).empty(""),
+  photoOrder: joi.array().items(joi.number().integer().min(1).max(8)).single().max(8),
+  removePhoto: joi.array().items(joi.number().integer().min(0).max(7)).single().max(8),
+  coverPhoto: joi.number().integer().min(0).max(7),
+  revision: joi.number().integer().min(0),
   // The form sends an empty value even when every checkbox is unchecked.
   amenities: joi.array()
     .items(joi.string().valid("", ...amenityOptions.map(({ id }) => id)))
@@ -16,7 +29,7 @@ module.exports.listingSchema = joi.object({
     .custom((values) => values.filter(Boolean)),
   category: joi.alternatives().try(joi.string(), joi.array().items(joi.string())).allow("", null),
   image: {
-    url: joi.string().allow("", null),
+    url: joi.string().uri({ scheme: ["https", "http"] }).allow("", null),
     filename: joi.string().allow("", null),
   },
 });
