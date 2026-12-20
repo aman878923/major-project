@@ -1,5 +1,7 @@
 const express = require("express");
 const booking = require("../controllers/booking");
+const availability = require("../controllers/availability");
+const notifications = require("../controllers/bookingNotifications");
 const { isLoggedin } = require("../middleware");
 const WrapAsync = require("../utils/WrapAsync");
 const ExpressError = require("../utils/ExpressError");
@@ -15,6 +17,10 @@ function verifyToken(req, res, next) {
 
 router.get("/trips", isLoggedin, WrapAsync(booking.show(false)));
 router.get("/hosting/bookings", isLoggedin, WrapAsync(booking.show(true)));
+router.get("/hosting/availability", isLoggedin, WrapAsync(availability.show));
+router.post("/hosting/availability/:id/blocks", isLoggedin, verifyToken, WrapAsync(availability.block));
+router.post("/hosting/availability/:id/blocks/:blockId/remove", isLoggedin, verifyToken, WrapAsync(availability.unblock));
+router.get("/booking-notifications", isLoggedin, WrapAsync(notifications));
 
 router.get("/listings/:id/bookings", isLoggedin, (req, res) => {
   res.redirect(`/listings/${encodeURIComponent(req.params.id)}#bookingCard`);

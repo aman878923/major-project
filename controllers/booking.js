@@ -3,15 +3,7 @@ const Booking = require("../models/booking");
 const Listing = require("../models/listing");
 const ExpressError = require("../utils/ExpressError");
 
-const DAY = 86_400_000;
-const MAX_NIGHTS = 90;
-const dateKey = (date = new Date()) => date.toISOString().slice(0, 10);
-
-function parseDate(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return NaN;
-  const time = Date.parse(value);
-  return Number.isFinite(time) && dateKey(new Date(time)) === value ? time : NaN;
-}
+const { MAX_NIGHTS, RESPONSE_WINDOW, dateKey, stayNights, responseDeadline } = require("../utils/bookingDates");
 
 function flashBack(req, res, path, type, message) {
   req.flash(type, message);
@@ -22,15 +14,19 @@ async function cancelIfListingRemoved(booking) {
   if (await Listing.exists({ _id: booking.listing })) return false;
   await Booking.updateOne(
     { _id: booking._id, status: { $in: ["pending", "confirmed"] }, checkOut: { $gt: dateKey() } },
-    { $set: { status: "cancelled" } }
+    {
+      $set: { status: "cancelled" },
+      $push: { notifications: { audience: "guest", message: "The listing was removed and your booking was cancelled.", at: new Date() } },
+    }
   );
   return true;
 }
 
 module.exports.show = (hosting) => async (req, res) => {
-  const today = dateKey();
+  const now = new Date();
+  const today = dateKey(now);
   const role = hosting ? "host" : "guest";
-  const bookings = await Booking.find({ [role]: req.user._id })
+  const bookings = await Booking.find({ [role]: req.user._id, kind: { $ne: "block" } })
     .sort({ checkIn: 1, createdAt: -1 })
     .populate("listing", "title")
     .populate(hosting ? "guest" : "host", "username")
@@ -49,8 +45,11 @@ module.exports.show = (hosting) => async (req, res) => {
     let group = "History";
     if (booking.status === "pending") {
       if (!booking.listing) booking.status = "cancelled";
-      else if (booking.checkIn < today) booking.status = "expired";
-      else group = "Pending";
+      else if (responseDeadline(booking) <= now) booking.status = "expired";
+      else {
+        booking.deadline = responseDeadline(booking);
+        group = "Pending";
+      }
     }
     if (booking.status === "confirmed" && booking.checkOut > today) {
       if (!booking.listing) booking.status = "cancelled";
@@ -77,17 +76,16 @@ module.exports.create = async (req, res) => {
   }
 
   const { checkIn, checkOut, guests, quotedRate } = req.body;
-  const start = parseDate(checkIn);
-  const end = parseDate(checkOut);
-  const nights = (end - start) / DAY;
-  if (!(nights >= 1 && nights <= MAX_NIGHTS && checkIn >= dateKey())) {
+  const now = new Date();
+  const bookedNights = stayNights(checkIn, checkOut, now);
+  if (!bookedNights.length) {
     return flashBack(req, res, path, "error", "Choose a current or future check-in and a stay of 1–90 nights.");
   }
   if (!["1", "2", "3", "4"].includes(guests)) {
     return flashBack(req, res, path, "error", "Choose between 1 and 4 guests.");
   }
 
-  const base = listing.price * nights;
+  const base = listing.price * bookedNights.length;
   const total = Math.round((base + 500 + Math.round(base * 0.18)) * 100) / 100;
   if (!Number.isFinite(total) || listing.price < 0) {
     return flashBack(req, res, path, "error", "This listing has no valid nightly rate.");
@@ -103,6 +101,11 @@ module.exports.create = async (req, res) => {
   }
 
   await Booking.init();
+  // Release the pending-request index entry when the same guest retries expired dates.
+  await Booking.updateMany({
+    listing: listing._id, guest: req.user._id, checkIn, checkOut, status: "pending",
+    createdAt: { $lte: new Date(+now - RESPONSE_WINDOW) },
+  }, { $set: { status: "expired" } });
   try {
     const booking = await Booking.create({
       listing: listing._id,
@@ -114,7 +117,7 @@ module.exports.create = async (req, res) => {
       guests: Number(guests),
       nightlyRate: listing.price,
       total,
-      bookedNights: Array.from({ length: nights }, (_, index) => dateKey(new Date(start + index * DAY))),
+      bookedNights,
     });
     if (await cancelIfListingRemoved(booking)) {
       return flashBack(req, res, "/trips", "error", "The listing was removed before your request could be made.");
@@ -128,19 +131,19 @@ module.exports.create = async (req, res) => {
 };
 
 const transitions = {
-  accept: { role: "host", from: "pending", to: "confirmed", dateOperator: "$gte" },
-  decline: { role: "host", from: "pending", to: "declined", dateOperator: "$gte" },
-  cancel: { role: "host", from: "confirmed", to: "cancelled", dateOperator: "$gt" },
-  withdraw: { role: "guest", from: "pending", to: "withdrawn", dateOperator: "$gte" },
-  cancelTrip: { role: "guest", from: "confirmed", to: "cancelled", dateOperator: "$gt" },
+  accept: { role: "host", from: "pending", to: "confirmed", message: "The host accepted your booking request." },
+  decline: { role: "host", from: "pending", to: "declined", message: "The host declined your booking request." },
+  cancel: { role: "host", from: "confirmed", to: "cancelled", message: "The host cancelled your stay." },
+  withdraw: { role: "guest", from: "pending", to: "withdrawn", message: "The guest withdrew their booking request." },
+  cancelTrip: { role: "guest", from: "confirmed", to: "cancelled", message: "The guest cancelled their stay." },
 };
 
 module.exports.transition = (action) => async (req, res) => {
   const { bookingId } = req.params;
   if (!mongoose.isObjectIdOrHexString(bookingId)) throw new ExpressError(404, "Booking not found");
-  const { role, from, to, dateOperator } = transitions[action];
+  const { role, from, to, message } = transitions[action];
   const path = role === "host" ? "/hosting/bookings" : "/trips";
-  const filter = { _id: bookingId, [role]: req.user._id };
+  const filter = { _id: bookingId, [role]: req.user._id, kind: { $ne: "block" } };
   const booking = await Booking.findOne(filter).select("listing status");
   if (!booking) throw new ExpressError(404, "Booking not found");
   if (await cancelIfListingRemoved(booking)) {
@@ -149,9 +152,16 @@ module.exports.transition = (action) => async (req, res) => {
   if (action === "accept") await Booking.init();
 
   try {
+    const now = new Date();
+    const timing = from === "pending"
+      ? { checkIn: { $gte: dateKey(now) }, createdAt: { $gt: new Date(+now - RESPONSE_WINDOW) } }
+      : { checkIn: { $gt: dateKey(now) } };
     const updated = await Booking.findOneAndUpdate(
-      { ...filter, status: from, checkIn: { [dateOperator]: dateKey() } },
-      { $set: { status: to } },
+      { ...filter, ...timing, status: from },
+      {
+        $set: { status: to },
+        $push: { notifications: { audience: role === "host" ? "guest" : "host", message, at: now } },
+      },
       { new: true }
     );
     if (!updated) return flashBack(req, res, path, "error", "This booking can no longer be changed with that action.");
@@ -160,7 +170,7 @@ module.exports.transition = (action) => async (req, res) => {
     }
   } catch (err) {
     if (err.code !== 11000 || action !== "accept") throw err;
-    return flashBack(req, res, path, "error", "These dates overlap a confirmed booking. Decline the request or leave it pending.");
+    return flashBack(req, res, path, "error", "These dates overlap a confirmed stay or host block. Decline the request or leave it pending.");
   }
 
   return flashBack(req, res, path, "success", `Booking ${to}.`);

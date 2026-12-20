@@ -1,27 +1,35 @@
 const mongoose = require("mongoose");
 
 const { Schema } = mongoose;
+const isGuestStay = function () { return this.kind !== "block"; };
+const notificationSchema = new Schema({
+  audience: { type: String, enum: ["host", "guest", "both"], required: true },
+  message: { type: String, required: true },
+  at: { type: Date, default: Date.now },
+}, { _id: false });
 
 const bookingSchema = new Schema({
   listing: { type: Schema.Types.ObjectId, ref: "Listing", required: true },
   listingTitle: { type: String, required: true },
   host: { type: Schema.Types.ObjectId, ref: "User", required: true },
-  guest: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  kind: { type: String, enum: ["stay", "block"], default: "stay" },
+  guest: { type: Schema.Types.ObjectId, ref: "User", required: isGuestStay },
   checkIn: { type: String, required: true },
   checkOut: { type: String, required: true },
-  guests: { type: Number, required: true },
-  nightlyRate: { type: Number, required: true },
-  total: { type: Number, required: true },
+  guests: { type: Number, required: isGuestStay },
+  nightlyRate: { type: Number, required: isGuestStay },
+  total: { type: Number, required: isGuestStay },
+  notifications: [notificationSchema],
   bookedNights: { type: [String], required: true },
   status: {
     type: String,
-    enum: ["pending", "confirmed", "declined", "withdrawn", "cancelled"],
+    enum: ["pending", "confirmed", "declined", "withdrawn", "cancelled", "expired"],
     default: "pending",
     required: true,
   },
 }, { timestamps: true });
 
-// MongoDB enforces one confirmed booking per listing and occupied night.
+// Confirmed stays and calendar blocks share the same unique night index.
 bookingSchema.index({ listing: 1, bookedNights: 1 }, {
   unique: true,
   partialFilterExpression: { status: "confirmed" },

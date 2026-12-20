@@ -1,0 +1,83 @@
+<% layout("/layouts/boilerplate") %>
+<% const path = "/hosting/availability"; %>
+<section class="container py-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <h1 class="fw-bold mb-0">Availability Calendar</h1>
+    <a href="/hosting/bookings" class="btn btn-brand-outline">Host Bookings</a>
+  </div>
+  <% if (!selected) { %>
+    <p>Add a listing to manage its availability.</p>
+    <a href="/listings/new" class="btn btn-brand-primary">Host a Home</a>
+  <% } else { %>
+    <form method="get" action="<%= path %>" class="d-flex flex-wrap gap-2 align-items-end mb-4">
+      <div>
+        <label for="calendarListing" class="form-label">Listing</label>
+        <select id="calendarListing" class="form-select" name="listing">
+          <% for (const listing of listings) { %>
+            <option value="<%= listing._id %>" <%= listing._id.equals(selected._id) ? "selected" : "" %>><%= listing.title %></option>
+          <% } %>
+        </select>
+      </div>
+      <input type="hidden" name="month" value="<%= month %>">
+      <button class="btn btn-brand-outline">View calendar</button>
+    </form>
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+          <% if (previousMonth) { %>
+            <a class="btn btn-sm btn-brand-outline" href="<%= path %>?listing=<%= selected._id %>&amp;month=<%= previousMonth %>">Previous</a>
+          <% } %>
+          <h2 class="h4 mb-0" id="calendarMonth"><%= monthLabel %></h2>
+          <% if (nextMonth) { %>
+            <a class="btn btn-sm btn-brand-outline" href="<%= path %>?listing=<%= selected._id %>&amp;month=<%= nextMonth %>">Next</a>
+          <% } %>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-bordered text-center align-middle" aria-labelledby="calendarMonth">
+            <thead><tr>
+              <% for (const weekday of weekdays) { %><th scope="col"><%= weekday %></th><% } %>
+            </tr></thead>
+            <tbody>
+              <% for (let index = 0; index < days.length; index += 7) { %>
+                <tr>
+                  <% for (const cell of days.slice(index, index + 7)) { %>
+                    <td class="<%= cell?.day === today ? 'border-primary' : '' %>">
+                      <% if (cell) { %>
+                        <time datetime="<%= cell.day %>" <%= cell.day === today ? 'aria-current=date' : '' %>><%= Number(cell.day.slice(-2)) %></time>
+                        <span class="d-block small <%= cell.status === 'Booked' ? 'text-success' : cell.status === 'Blocked' ? 'text-danger' : 'text-muted' %>"><%= cell.status %></span>
+                      <% } %>
+                    </td>
+                  <% } %>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <section class="border rounded-4 p-3">
+          <h2 class="h5">Block dates</h2>
+          <form method="post" action="<%= path %>/<%= selected._id %>/blocks">
+            <input type="hidden" name="bookingToken" value="<%= bookingToken %>">
+            <label for="blockStart" class="form-label">First blocked night</label>
+            <input class="form-control mb-2" type="date" id="blockStart" name="checkIn" min="<%= today %>" required>
+            <label for="blockEnd" class="form-label">First available date</label>
+            <input class="form-control" type="date" id="blockEnd" name="checkOut" min="<%= today %>" required aria-describedby="blockHelp">
+            <p class="form-text" id="blockHelp">Block up to <%= maxNights %> nights at a time.</p>
+            <button class="btn btn-brand-primary">Block dates</button>
+          </form>
+        </section>
+        <% if (blocks.length) { %>
+          <h2 class="h5 mt-3">Blocks this month</h2>
+          <% for (const block of blocks) { %>
+            <form method="post" action="<%= path %>/<%= selected._id %>/blocks/<%= block._id %>/remove" class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom py-2">
+              <input type="hidden" name="bookingToken" value="<%= bookingToken %>">
+              <span><%= block.checkIn %> to <%= block.checkOut %></span>
+              <button class="btn btn-sm btn-brand-outline">Remove block</button>
+            </form>
+          <% } %>
+        <% } %>
+      </div>
+    </div>
+  <% } %>
+</section>

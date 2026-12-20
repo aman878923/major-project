@@ -1,0 +1,21 @@
+<% layout("/layouts/boilerplate") %>
+<% const date = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }); %>
+<section class="container py-5">
+  <h1 class="fw-bold mb-4">Booking Notifications</h1>
+  <% if (!notifications.length) { %>
+    <p>Booking updates will appear here.</p>
+  <% } else { %>
+    <ul class="list-group">
+      <% for (const { message, at, role, booking } of notifications) { %>
+        <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2 p-3">
+          <div>
+            <p class="fw-semibold mb-1"><%= message %></p>
+            <p class="mb-1"><%= booking.listingTitle %> &middot; <%= booking.checkIn %> to <%= booking.checkOut %></p>
+            <time class="small text-muted" datetime="<%= at.toISOString() %>"><%= date.format(at) %> UTC</time>
+          </div>
+          <a class="btn btn-sm btn-brand-outline" href="<%= role === 'host' ? '/hosting/bookings' : '/trips' %>#booking-<%= booking._id %>">View booking</a>
+        </li>
+      <% } %>
+    </ul>
+  <% } %>
+</section>

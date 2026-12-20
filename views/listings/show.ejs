@@ -318,6 +318,16 @@
             </form>
 
             <p class="text-center text-muted small mb-3" id="estimateHelp" aria-live="polite">Your stay is confirmed when the host accepts your request.</p>
+            <% if (bookedStays.length) { %>
+              <details class="small mb-3">
+                <summary>Unavailable dates</summary>
+                <ul class="mb-0 mt-2">
+                  <% for (const stay of bookedStays) { %>
+                    <li><%= stay.checkIn < bookingToday ? bookingToday : stay.checkIn %> through <%= new Date(Date.parse(stay.checkOut) - 86400000).toISOString().slice(0, 10) %></li>
+                  <% } %>
+                </ul>
+              </details>
+            <% } %>
 
             <!-- Price Breakdown Calculation Table -->
             <div class="price-breakdown-table small border-top pt-3">
@@ -896,7 +906,7 @@
         );
         reserveBtn.disabled = !validDates || overlaps;
         const confirmation = overlaps
-          ? "These dates overlap a confirmed stay."
+          ? "Some nights in this range are unavailable. Choose different dates."
           : "Your stay is confirmed when the host accepts your request.";
         const help = validDates
           ? confirmation

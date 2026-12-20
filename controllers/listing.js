@@ -181,7 +181,7 @@ const listingsController = {
     const bookingToday = today();
     const bookedStays = await Booking.find({
       listing: listing._id, status: "confirmed", checkOut: { $gt: bookingToday },
-    }).select("checkIn checkOut -_id").lean();
+    }).select("checkIn checkOut -_id").sort({ checkIn: 1 }).lean();
 
     res.render("listings/show.ejs", {
       listing,
@@ -306,7 +306,10 @@ const listingsController = {
         listing: delListing._id,
         status: { $in: ["pending", "confirmed"] },
         checkOut: { $gt: today() },
-      }, { $set: { status: "cancelled" } });
+      }, {
+        $set: { status: "cancelled" },
+        $push: { notifications: { audience: "guest", message: "The listing was removed and your booking was cancelled.", at: new Date() } },
+      });
       req.flash("success", "listing deleted");
     } else {
       req.flash("error", "listing not found");

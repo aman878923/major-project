@@ -15,6 +15,9 @@
 <section class="container py-5">
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
     <h1 class="fw-bold mb-0"><%= title %></h1>
+    <% if (hosting) { %>
+      <a class="btn btn-brand-outline" href="/hosting/availability<%= selectedListing ? '?listing=' + selectedListing : '' %>">Availability calendar</a>
+    <% } %>
     <a class="btn btn-brand-outline" href="<%= hosting ? '/trips' : '/hosting/bookings' %>">
       <%= hosting ? "My Trips" : "Host Bookings" %>
     </a>
@@ -48,7 +51,7 @@
       <div class="row g-3">
         <% for (const booking of bookings) { %>
           <div class="col-12 col-md-6 col-xl-4">
-            <article class="border rounded-4 p-3 h-100">
+            <article id="booking-<%= booking._id %>" class="border rounded-4 p-3 h-100">
               <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
                 <h3 class="h5 mb-0">
                   <% if (booking.listing) { %>
@@ -70,6 +73,9 @@
                 <%= (hosting ? booking.guest : booking.host)?.username || "Unavailable" %>
               </p>
               <p class="fw-semibold mb-0"><%= money.format(booking.total) %> total</p>
+              <% if (booking.deadline) { %>
+                <p class="small text-muted mt-2 mb-0"><%= hosting ? "Respond by" : "Host must respond by" %> <time datetime="<%= booking.deadline.toISOString() %>"><%= booking.deadline.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }) %> UTC</time></p>
+              <% } %>
               <%
                 const actions = [];
                 if (booking.status === "pending" && hosting) {
