@@ -66,6 +66,7 @@ async function saveListing(req, res, listing) {
       throw new ExpressError(400, "Add at least one photo before publishing.");
     }
     details.category = details.category?.length ? [].concat(details.category) : ["trending"];
+    if (req.body.cleaningFee === "") details.cleaningFee = 0;
     for (const key of ["price", "bedrooms", "beds", "bathrooms"]) {
       if (req.body[key] === "") details[key] = undefined;
     }
@@ -234,8 +235,10 @@ const listingsController = {
         },
       },
     ];
+    const sortByTotal = nights && ["price-asc", "price-desc"].includes(filters.sort);
     const pageStages = [
-      { $sort: sortOptions[filters.sort] },
+      ...(sortByTotal ? [{ $addFields: { stayTotal: stayTotalExpression(nights) } }] : []),
+      { $sort: sortByTotal ? { stayTotal: sortOptions[filters.sort].price, _id: 1 } : sortOptions[filters.sort] },
       { $skip: offset },
       { $limit: pageSize },
     ];
@@ -245,7 +248,7 @@ const listingsController = {
     const allListing = total ? await Listing.aggregate([
       { $match: match },
       ...stages,
-      { $project: { title: 1, image: 1, location: 1, country: 1, price: 1, avgRating: 1, reviewCount: 1 } },
+      { $project: { title: 1, image: 1, location: 1, country: 1, price: 1, cleaningFee: 1, avgRating: 1, reviewCount: 1 } },
     ]) : [];
 
     const browseUrl = (overrides) => {
@@ -281,11 +284,12 @@ const listingsController = {
 
   quote: (req, res) => {
     const rate = parsePrice(req.query.rate);
+    const cleaningFee = req.query.cleaningFee === undefined ? 0 : parsePrice(req.query.cleaningFee);
     const nights = Number(req.query.nights);
-    if (rate === null || typeof req.query.nights !== "string" || !Number.isInteger(nights) || nights < 1 || nights > maxNights) {
-      return res.status(400).json({ error: "Enter a nightly rate and a valid number of nights." });
+    if (rate === null || cleaningFee === null || typeof req.query.nights !== "string" || !Number.isInteger(nights) || nights < 1 || nights > maxNights) {
+      return res.status(400).json({ error: "Enter a nightly rate, a valid cleaning fee, and a valid number of nights." });
     }
-    const quote = quoteStay(rate, nights);
+    const quote = quoteStay(rate, nights, cleaningFee);
     if (!Number.isFinite(quote.total)) return res.status(400).json({ error: "Enter a valid nightly rate." });
     return res.json(quote);
   },
@@ -336,7 +340,7 @@ const listingsController = {
     res.render("listings/show.ejs", {
       listing,
       photos: getPhotos(listing),
-      initialQuote: quoteStay(listing.price ?? 0, hasSelectedDates ? stayNights(checkIn, checkOut).length : 3),
+      initialQuote: quoteStay(listing.price ?? 0, hasSelectedDates ? stayNights(checkIn, checkOut).length : 3, listing.cleaningFee),
       preview: Boolean(req.listingPreview),
       bookingToday,
       selectedCheckIn: hasSelectedDates ? checkIn : "",

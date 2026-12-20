@@ -100,11 +100,12 @@
 
               <p class="fw-bold fs-6 mb-0 tabular-nums text-brand"><%= money.format(booking.total) %> <span class="small fw-normal text-muted">total</span></p>
 
-              <% if (booking.subtotal != null && booking.cleaningFee != null && booking.estimatedTax != null) { %>
+              <% if (booking.subtotal != null && booking.cleaningFee != null) { %>
                 <details class="small mt-2 rounded-3 p-2 border" style="background: var(--surface-muted);">
                   <summary class="fw-semibold px-1" style="cursor: pointer;">Price breakdown</summary>
                   <dl class="row mb-0 mt-2 px-1 tabular-nums">
                     <% for (const [label, amount] of [["Nightly subtotal", booking.subtotal], ["Cleaning fee", booking.cleaningFee], ["Estimated tax", booking.estimatedTax]]) { %>
+                      <% if (amount == null) continue; %>
                       <dt class="col-7 fw-normal text-muted"><%= label %></dt>
                       <dd class="col-5 text-end mb-1"><%= money.format(amount) %></dd>
                     <% } %>

@@ -20,6 +20,7 @@ const listingSchema = new Schema({
   bathrooms: { type: Number, min: 0, max: 50 },
   description: String,
   price: Number,
+  cleaningFee: { type: Number, min: 0, default: 0 },
   location: String,
   country: String,
   amenities: {

@@ -465,10 +465,6 @@
                     <span>Cleaning &amp; housekeeping fee</span>
                     <span id="calcCleaningFee">&#8377;<%= initialQuote.cleaningFee.toLocaleString("en-IN") %></span>
                   </div>
-                  <div class="d-flex justify-content-between py-1 text-muted">
-                    <span>Estimated tax</span>
-                    <span id="calcTax">&#8377;<%= initialQuote.estimatedTax.toLocaleString("en-IN") %></span>
-                  </div>
                   <div class="d-flex justify-content-between py-2 border-top mt-2 fw-bold fs-6">
                     <span>Estimated total</span>
                     <span id="calcGrandTotal">&#8377;<%= initialQuote.total.toLocaleString("en-IN") %></span>
@@ -662,13 +658,13 @@
 
     // Booking calculator & confirmation modal
     const rawListingPrice = <%= listing.price || 0 %>;
+    const cleaningFee = <%= initialQuote.cleaningFee %>;
     const checkinInput = document.getElementById("bookingCheckin");
     const checkoutInput = document.getElementById("bookingCheckout");
     const guestsInput = document.getElementById("bookingGuests");
     const calcNights = document.getElementById("calcNights");
     const calcBasePrice = document.getElementById("calcBasePrice");
     const calcCleaningFee = document.getElementById("calcCleaningFee");
-    const calcTax = document.getElementById("calcTax");
     const calcGrandTotal = document.getElementById("calcGrandTotal");
     const reserveBtn = document.getElementById("reserveBtn");
     const estimateHelp = document.getElementById("estimateHelp");
@@ -707,20 +703,19 @@
           : `Choose a current or future check-in and a stay of 1–${maxNights} nights.`;
         if (estimateHelp.textContent.trim() !== help) estimateHelp.textContent = help;
         calcNights.textContent = validDates ? nights : "—";
-        for (const amount of [calcBasePrice, calcCleaningFee, calcTax, calcGrandTotal]) amount.textContent = "—";
+        for (const amount of [calcBasePrice, calcCleaningFee, calcGrandTotal]) amount.textContent = "—";
         if (!validDates) return;
 
         const request = new AbortController();
         quoteRequest = request;
         try {
-          const params = new URLSearchParams({ rate: rawListingPrice, nights });
+          const params = new URLSearchParams({ rate: rawListingPrice, cleaningFee, nights });
           const response = await fetch(`/listings/price-estimate?${params}`, { signal: request.signal });
           if (!response.ok) throw new Error("Price estimate unavailable");
           const quote = await response.json();
           if (request.signal.aborted) return;
           calcBasePrice.textContent = money.format(quote.subtotal);
           calcCleaningFee.textContent = money.format(quote.cleaningFee);
-          calcTax.textContent = money.format(quote.estimatedTax);
           calcGrandTotal.textContent = money.format(quote.total);
           if (quotedTotal) quotedTotal.value = String(quote.total);
           reserveBtn.disabled = overlaps;

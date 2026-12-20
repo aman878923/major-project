@@ -13,6 +13,7 @@ module.exports.listingSchema = joi.object({
   location: listingText(120),
   country: listingText(120),
   price: joi.number().min(0).empty("").when("intent", { is: "draft", otherwise: joi.required() }),
+  cleaningFee: joi.number().min(0).precision(2).empty(""),
   maxGuests: joi.number().integer().min(1).max(30).empty(""),
   bedrooms: roomCount(50),
   beds: roomCount(100),

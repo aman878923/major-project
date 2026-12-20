@@ -4,6 +4,12 @@
   <legend class="form-section-legend">
     <i class="bi bi-calculator" aria-hidden="true"></i> Guest price preview
   </legend>
+  <div class="mb-3">
+    <label for="cleaningFee" class="form-label">Cleaning fee per stay (₹)</label>
+    <input type="number" id="cleaningFee" name="cleaningFee" class="form-control" min="0" step="0.01"
+      value="<%= property?.cleaningFee ?? 0 %>" aria-describedby="cleaningFeeHelp">
+    <p id="cleaningFeeHelp" class="form-text mb-0">Optional. Set it to ₹0 if cleaning is included in the nightly rate.</p>
+  </div>
   <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
     <label for="sampleNights" class="form-label mb-0">Sample nights</label>
     <select id="sampleNights" class="form-select w-auto">
@@ -16,7 +22,6 @@
   <dl class="row mb-0 mt-2 pt-2 border-top small tabular-nums" id="samplePriceAmounts" hidden>
     <dt class="col-7 fw-normal text-muted">Nightly subtotal</dt><dd class="col-5 text-end" data-price="subtotal"></dd>
     <dt class="col-7 fw-normal text-muted">Cleaning fee</dt><dd class="col-5 text-end" data-price="cleaningFee"></dd>
-    <dt class="col-7 fw-normal text-muted">Estimated tax</dt><dd class="col-5 text-end" data-price="estimatedTax"></dd>
     <dt class="col-7 pt-2 border-top fw-bold">Estimated total</dt><dd class="col-5 pt-2 border-top fw-bold text-end text-brand" data-price="total"></dd>
   </dl>
 </fieldset>

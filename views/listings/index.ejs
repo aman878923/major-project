@@ -263,7 +263,7 @@
               </p>
 
               <div class="property-price-box">
-                <span class="price-amount">&#8377;<%= (nights ? quoteStay(listing.price, nights).total : listing.price ?? 0).toLocaleString("en-IN") %></span>
+                <span class="price-amount">&#8377;<%= (nights ? quoteStay(listing.price, nights, listing.cleaningFee).total : listing.price ?? 0).toLocaleString("en-IN") %></span>
                 <span class="price-unit"><%= nights ? `est. total · ${nights} ${nights === 1 ? "night" : "nights"}` : "/ night" %></span>
               </div>
             </div>

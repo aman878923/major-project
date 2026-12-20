@@ -68,7 +68,7 @@ module.exports.show = (hosting) => async (req, res) => {
 module.exports.create = async (req, res) => {
   const { id } = req.params;
   if (!mongoose.isObjectIdOrHexString(id)) throw new ExpressError(404, "Listing not found");
-  const listing = await Listing.findOne({ _id: id, status: { $ne: "draft" } }).select("title owner price maxGuests");
+  const listing = await Listing.findOne({ _id: id, status: { $ne: "draft" } }).select("title owner price cleaningFee maxGuests");
   if (!listing) throw new ExpressError(404, "Listing not found");
 
   const path = `/listings/${id}#bookingCard`;
@@ -86,7 +86,7 @@ module.exports.create = async (req, res) => {
     return flashBack(req, res, path, "error", `This listing allows up to ${listing.maxGuests} guests.`);
   }
 
-  const { subtotal, cleaningFee, estimatedTax, total } = quoteStay(listing.price, bookedNights.length);
+  const { subtotal, cleaningFee, total } = quoteStay(listing.price, bookedNights.length, listing.cleaningFee);
   if (!Number.isFinite(total) || listing.price < 0) {
     return flashBack(req, res, path, "error", "This listing has no valid nightly rate.");
   }
@@ -121,7 +121,6 @@ module.exports.create = async (req, res) => {
       nightlyRate: listing.price,
       subtotal,
       cleaningFee,
-      estimatedTax,
       total,
       bookedNights,
     });

@@ -1740,6 +1740,56 @@ a:hover {
   transform: translateY(-1px);
 }
 
+.amenity-option-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.65rem;
+}
+
+.amenity-option {
+  display: flex;
+  cursor: pointer;
+}
+
+.amenity-option-card {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) 1rem;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.7rem;
+  background: var(--surface-card);
+  color: var(--text-main);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.amenity-option:hover .amenity-option-card,
+.amenity-option input:checked + .amenity-option-card {
+  border-color: var(--primary);
+}
+
+.amenity-option input:checked + .amenity-option-card {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.amenity-option input:focus-visible + .amenity-option-card {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.amenity-option-check {
+  visibility: hidden;
+}
+
+.amenity-option input:checked + .amenity-option-card .amenity-option-check {
+  visibility: visible;
+}
+
 .photo-manager-card {
   background: var(--surface-card);
   border: 1px solid var(--border-color);
