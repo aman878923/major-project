@@ -14,6 +14,7 @@
         if (!form.checkValidity()) {
           event.preventDefault();
           event.stopPropagation();
+          form.querySelector("input:invalid, select:invalid, textarea:invalid")?.focus();
         }
 
         form.classList.add("was-validated");

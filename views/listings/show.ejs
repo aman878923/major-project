@@ -4,6 +4,7 @@
   <!-- Header Section -->
   <section class="listing-header">
     <div class="container">
+      <a class="back-link" href="/listings"><i class="bi bi-arrow-left" aria-hidden="true"></i> Explore stays</a>
       <div class="header-content">
         <h1 class="display-5 fw-bold"><%= listing.title %></h1>
         <div class="header-meta flex-wrap align-items-center justify-content-between gap-2">
@@ -44,7 +45,7 @@
     <div class="container">
       <div class="gallery-wrapper">
         <img
-          src="<%= listing.image.url %>"
+          src="<%= listing.image?.url || "https://images.unsplash.com/photo-1564013799919-ab600027ffc6" %>"
           alt="<%= listing.title %>"
           class="main-image"
         />
@@ -66,56 +67,21 @@
               <span class="per-night">per night</span>
             </div>
 
-            <!-- Amenities Section -->
+            <% if (selectedAmenities.length > 0) { %>
             <div class="amenities-box mt-4 pt-4 border-top">
               <h4 class="fw-bold mb-3"><i class="bi bi-stars text-danger me-2"></i>What this place offers</h4>
               <div class="row row-cols-1 row-cols-sm-2 g-3">
-                <div class="col d-flex align-items-center gap-3">
-                  <i class="bi bi-wifi fs-4 text-danger"></i>
-                  <div>
-                    <strong class="d-block">High-speed Wi-Fi</strong>
-                    <small class="text-muted">Dedicated 100+ Mbps connection</small>
+                <% for (const amenity of selectedAmenities) { %>
+                  <div class="col d-flex align-items-center gap-3">
+                    <i class="<%= amenity.icon %> fs-4 text-danger" aria-hidden="true"></i>
+                    <span><%= amenity.label %></span>
                   </div>
-                </div>
-                <div class="col d-flex align-items-center gap-3">
-                  <i class="bi bi-p-circle fs-4 text-danger"></i>
-                  <div>
-                    <strong class="d-block">Free on-premises parking</strong>
-                    <small class="text-muted">Private space available</small>
-                  </div>
-                </div>
-                <div class="col d-flex align-items-center gap-3">
-                  <i class="bi bi-snow fs-4 text-danger"></i>
-                  <div>
-                    <strong class="d-block">Air conditioning & heating</strong>
-                    <small class="text-muted">Climate controlled</small>
-                  </div>
-                </div>
-                <div class="col d-flex align-items-center gap-3">
-                  <i class="fa-solid fa-person-swimming fs-4 text-danger"></i>
-                  <div>
-                    <strong class="d-block">Swimming pool / Patio</strong>
-                    <small class="text-muted">Private or shared outdoor area</small>
-                  </div>
-                </div>
-                <div class="col d-flex align-items-center gap-3">
-                  <i class="bi bi-cup-hot fs-4 text-danger"></i>
-                  <div>
-                    <strong class="d-block">Kitchen & Cooking essentials</strong>
-                    <small class="text-muted">Pots, pans, coffee maker</small>
-                  </div>
-                </div>
-                <div class="col d-flex align-items-center gap-3">
-                  <i class="bi bi-shield-check fs-4 text-danger"></i>
-                  <div>
-                    <strong class="d-block">Smoke & CO alarm</strong>
-                    <small class="text-muted">Equipped for guest safety</small>
-                  </div>
-                </div>
+                <% } %>
               </div>
             </div>
+            <% } %>
 
-            <% if (currUser && listing.owner._id.equals(currUser._id)) { %>
+            <% if (currUser && listing.owner?._id.equals(currUser._id)) { %>
             <div class="action-buttons mt-4 pt-4 border-top">
               <a href="/listings/<%= listing._id %>/edit" class="btn btn-brand-primary">
                 <i class="bi bi-pencil me-1"></i> Edit Listing
@@ -319,11 +285,11 @@
               <div class="row g-0">
                 <div class="col-6 p-2 border-end border-bottom">
                   <label class="form-label x-small text-muted text-uppercase fw-bold mb-0">Check-in</label>
-                  <input type="date" id="bookingCheckin" class="form-control border-0 p-0 shadow-none bg-transparent" />
+                  <input type="date" id="bookingCheckin" required class="form-control border-0 p-0 bg-transparent" />
                 </div>
                 <div class="col-6 p-2 border-bottom">
                   <label class="form-label x-small text-muted text-uppercase fw-bold mb-0">Check-out</label>
-                  <input type="date" id="bookingCheckout" class="form-control border-0 p-0 shadow-none bg-transparent" />
+                  <input type="date" id="bookingCheckout" required class="form-control border-0 p-0 bg-transparent" />
                 </div>
               </div>
               <div class="p-2">
@@ -340,11 +306,11 @@
             <!-- Reserve Action Button -->
             <div class="d-grid mb-3">
               <button class="btn btn-brand-primary py-3 fs-6 fw-bold" id="reserveBtn" type="button">
-                Reserve Stay
+                View price estimate
               </button>
             </div>
 
-            <p class="text-center text-muted small mb-3">You won't be charged yet</p>
+            <p class="text-center text-muted small mb-3" id="estimateHelp" aria-live="polite">Estimate only. Availability is unconfirmed.</p>
 
             <!-- Price Breakdown Calculation Table -->
             <div class="price-breakdown-table small border-top pt-3">
@@ -361,7 +327,7 @@
                 <span id="calcTax">₹<%= Math.round(listing.price * 3 * 0.18).toLocaleString("en-IN") %></span>
               </div>
               <div class="d-flex justify-content-between py-2 border-top mt-2 fw-bold fs-6 text-dark-emphasis">
-                <span>Total before taxes</span>
+                <span>Estimated total</span>
                 <span id="calcGrandTotal">₹<%= (listing.price * 3 + 500 + Math.round(listing.price * 3 * 0.18)).toLocaleString("en-IN") %></span>
               </div>
             </div>
@@ -382,7 +348,7 @@
             </div>
             <div class="map-footer mt-3 d-flex justify-content-between align-items-center">
               <small class="text-muted">
-                <i class="bi bi-shield-check text-success me-1"></i> Exact location provided after booking
+                <i class="bi bi-shield-check text-success me-1"></i> Approximate location
               </small>
             </div>
           </div>
@@ -400,7 +366,7 @@
             <div class="brand-icon-box" style="width: 28px; height: 28px; font-size: 0.9rem;">
               <i class="fa-solid fa-compass"></i>
             </div>
-            <h5 class="modal-title fw-bold" id="reservationModalLabel">Confirm Your Reservation</h5>
+            <h5 class="modal-title fw-bold" id="reservationModalLabel">Stay estimate</h5>
           </div>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
@@ -423,20 +389,14 @@
               <span class="fw-semibold" id="modalGuestsText">2 guests</span>
             </div>
             <div class="d-flex justify-content-between py-1 small border-top mt-1 pt-1">
-              <span class="text-muted">Total Payable:</span>
+              <span class="text-muted">Estimated total</span>
               <span class="fw-bold text-danger fs-6" id="modalTotalText">₹-</span>
             </div>
           </div>
 
-          <div class="alert alert-success d-none mb-0" id="bookingSuccessAlert">
-            <i class="bi bi-check-circle-fill me-2"></i> Reservation confirmed! Host has been notified.
-          </div>
         </div>
-        <div class="modal-footer border-top" id="modalFooterActions">
-          <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
-          <button type="button" class="btn btn-brand-primary rounded-pill px-4" id="confirmBookingBtn">
-            Confirm & Reserve
-          </button>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-brand-primary" data-bs-dismiss="modal">Done</button>
         </div>
       </div>
     </div>
@@ -897,8 +857,7 @@
     const calcTax = document.getElementById("calcTax");
     const calcGrandTotal = document.getElementById("calcGrandTotal");
     const reserveBtn = document.getElementById("reserveBtn");
-    const confirmBookingBtn = document.getElementById("confirmBookingBtn");
-    const bookingSuccessAlert = document.getElementById("bookingSuccessAlert");
+    const estimateHelp = document.getElementById("estimateHelp");
 
     if (checkinInput && checkoutInput) {
       const today = new Date();
@@ -907,17 +866,31 @@
       const dayAfter = new Date(today);
       dayAfter.setDate(dayAfter.getDate() + 4);
 
-      const formatDateForInput = (d) => d.toISOString().split("T")[0];
+      const formatDateForInput = (date) => [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0"),
+      ].join("-");
       checkinInput.min = formatDateForInput(today);
       checkinInput.value = formatDateForInput(tomorrow);
-      checkoutInput.min = formatDateForInput(tomorrow);
       checkoutInput.value = formatDateForInput(dayAfter);
 
       const updateBookingCalculations = () => {
         const d1 = new Date(checkinInput.value);
         const d2 = new Date(checkoutInput.value);
-        let nights = Math.ceil((d2 - d1) / (1000 * 60 * 60 * 24));
-        if (isNaN(nights) || nights < 1) nights = 1;
+        const nights = (d2 - d1) / (1000 * 60 * 60 * 24);
+        const validDates = checkinInput.checkValidity() && checkoutInput.checkValidity() && nights > 0;
+        if (reserveBtn) reserveBtn.disabled = !validDates;
+        const help = validDates
+          ? "Estimate only. Availability is unconfirmed."
+          : "Choose a valid check-in date and a later checkout date.";
+        if (estimateHelp.textContent.trim() !== help) estimateHelp.textContent = help;
+        if (!validDates) {
+          [calcNights, calcBasePrice, calcTax, calcGrandTotal].forEach((element) => {
+            element.textContent = "—";
+          });
+          return;
+        }
 
         const base = rawListingPrice * nights;
         const fee = 500;
@@ -930,17 +903,18 @@
         if (calcGrandTotal) calcGrandTotal.textContent = "₹" + grandTotal.toLocaleString("en-IN");
       };
 
-      checkinInput.addEventListener("change", () => {
-        checkoutInput.min = checkinInput.value;
-        if (new Date(checkoutInput.value) <= new Date(checkinInput.value)) {
-          const nextDay = new Date(checkinInput.value);
+      const updateCheckoutMinimum = () => {
+        if (checkinInput.value) {
+          const nextDay = new Date(checkinInput.value + "T12:00:00");
           nextDay.setDate(nextDay.getDate() + 1);
-          checkoutInput.value = formatDateForInput(nextDay);
+          checkoutInput.min = formatDateForInput(nextDay);
+          if (checkoutInput.value < checkoutInput.min) checkoutInput.value = checkoutInput.min;
         }
         updateBookingCalculations();
-      });
+      };
+      checkinInput.addEventListener("change", updateCheckoutMinimum);
       checkoutInput.addEventListener("change", updateBookingCalculations);
-      updateBookingCalculations();
+      updateCheckoutMinimum();
 
       if (reserveBtn) {
         reserveBtn.addEventListener("click", () => {
@@ -951,22 +925,8 @@
           if (modalGuests && guestsInput) modalGuests.textContent = guestsInput.options[guestsInput.selectedIndex].text;
           if (modalTotal) modalTotal.textContent = calcGrandTotal.textContent;
 
-          const reservationModal = new bootstrap.Modal(document.getElementById("reservationModal"));
+          const reservationModal = bootstrap.Modal.getOrCreateInstance(document.getElementById("reservationModal"));
           reservationModal.show();
-        });
-      }
-
-      if (confirmBookingBtn) {
-        confirmBookingBtn.addEventListener("click", () => {
-          confirmBookingBtn.disabled = true;
-          confirmBookingBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Reserving...';
-          setTimeout(() => {
-            if (bookingSuccessAlert) bookingSuccessAlert.classList.remove("d-none");
-            const modalFooter = document.getElementById("modalFooterActions");
-            if (modalFooter) {
-              modalFooter.innerHTML = '<button type="button" class="btn btn-success rounded-pill px-4 w-100" data-bs-dismiss="modal"><i class="bi bi-check-lg me-1"></i> Done</button>';
-            }
-          }, 800);
         });
       }
     }

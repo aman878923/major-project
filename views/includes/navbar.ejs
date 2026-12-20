@@ -1,4 +1,4 @@
-<nav class="navbar navbar-expand-lg fixed-top modern-navbar">
+<nav class="navbar navbar-expand-lg sticky-top modern-navbar" aria-label="Main navigation">
   <div class="container">
     <!-- Brand Logo -->
     <a class="navbar-brand d-flex align-items-center gap-2" href="/listings">
@@ -24,11 +24,10 @@
     <!-- Main Navigation Content -->
     <div class="collapse navbar-collapse" id="navContent">
       <!-- Centered Destination Search Bar -->
+      <% if (typeof filters === "undefined") { %>
       <div class="nav-search-wrapper mx-auto my-2 my-lg-0">
-        <form action="/listings/search" method="GET" class="nav-search-form">
+        <form action="/listings" method="GET" class="nav-search-form">
           <div class="nav-search-pill">
-            <span class="search-label d-none d-md-inline">Anywhere</span>
-            <span class="search-divider d-none d-md-inline"></span>
             <input
               type="search"
               name="search"
@@ -38,7 +37,7 @@
               aria-label="Search"
               list="popularDestinations"
               autocomplete="off"
-              required
+              maxlength="120"
             />
             <datalist id="popularDestinations">
               <option value="Goa"></option>
@@ -55,9 +54,10 @@
           </div>
         </form>
       </div>
+      <% } %>
 
       <!-- Right Navigation Actions -->
-      <ul class="navbar-nav align-items-center gap-2">
+      <ul class="navbar-nav align-items-center gap-2 ms-lg-auto">
         <li class="nav-item">
           <a href="/listings" class="nav-link nav-pill-link">
             <i class="bi bi-compass"></i>

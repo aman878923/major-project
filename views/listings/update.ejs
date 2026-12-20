@@ -5,12 +5,8 @@
     <div class="col-lg-8 col-md-10">
       <div class="form-glass-card">
         <!-- Header -->
-        <div class="form-header-box text-center mb-4">
-          <div class="form-icon-pill mx-auto mb-2">
-            <i class="bi bi-pencil-square"></i>
-          </div>
-          <h2 class="fw-bold mb-1">Edit Listing Details</h2>
-          <p class="text-muted small">Update your property pricing, description, and photographs.</p>
+        <div class="form-header-box mb-4">
+          <h1 class="h3 fw-bold mb-2">Edit listing</h1>
         </div>
 
         <!-- Edit Form -->
@@ -113,47 +109,49 @@
             </label>
             <div class="tag-selection-grid">
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="trending" <%= activeTags.includes('trending') ? 'checked' : '' %> />
+                <input type="checkbox" class="visually-hidden" name="category" value="trending" <%= activeTags.includes('trending') ? 'checked' : '' %> />
                 <span class="tag-chip-pill"><i class="fa-solid fa-fire"></i> Trending</span>
               </label>
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="beach" <%= activeTags.includes('beach') ? 'checked' : '' %> />
+                <input type="checkbox" class="visually-hidden" name="category" value="beach" <%= activeTags.includes('beach') ? 'checked' : '' %> />
                 <span class="tag-chip-pill"><i class="fa-solid fa-umbrella-beach"></i> Beachfront</span>
               </label>
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="mountain" <%= activeTags.includes('mountain') ? 'checked' : '' %> />
+                <input type="checkbox" class="visually-hidden" name="category" value="mountain" <%= activeTags.includes('mountain') ? 'checked' : '' %> />
                 <span class="tag-chip-pill"><i class="fa-solid fa-mountain-sun"></i> Mountains</span>
               </label>
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="pools" <%= activeTags.includes('pools') ? 'checked' : '' %> />
+                <input type="checkbox" class="visually-hidden" name="category" value="pools" <%= activeTags.includes('pools') ? 'checked' : '' %> />
                 <span class="tag-chip-pill"><i class="fa-solid fa-person-swimming"></i> Amazing Pools</span>
               </label>
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="farms" <%= activeTags.includes('farms') ? 'checked' : '' %> />
+                <input type="checkbox" class="visually-hidden" name="category" value="farms" <%= activeTags.includes('farms') ? 'checked' : '' %> />
                 <span class="tag-chip-pill"><i class="fa-solid fa-cow"></i> Farms</span>
               </label>
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="camping" <%= activeTags.includes('camping') ? 'checked' : '' %> />
+                <input type="checkbox" class="visually-hidden" name="category" value="camping" <%= activeTags.includes('camping') ? 'checked' : '' %> />
                 <span class="tag-chip-pill"><i class="fa-solid fa-campground"></i> Camping</span>
               </label>
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="arctic" <%= activeTags.includes('arctic') ? 'checked' : '' %> />
+                <input type="checkbox" class="visually-hidden" name="category" value="arctic" <%= activeTags.includes('arctic') ? 'checked' : '' %> />
                 <span class="tag-chip-pill"><i class="fa-regular fa-snowflake"></i> Arctic</span>
               </label>
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="castles" <%= activeTags.includes('castles') ? 'checked' : '' %> />
+                <input type="checkbox" class="visually-hidden" name="category" value="castles" <%= activeTags.includes('castles') ? 'checked' : '' %> />
                 <span class="tag-chip-pill"><i class="fa-brands fa-fort-awesome"></i> Castles</span>
               </label>
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="iconic" <%= activeTags.includes('iconic') ? 'checked' : '' %> />
+                <input type="checkbox" class="visually-hidden" name="category" value="iconic" <%= activeTags.includes('iconic') ? 'checked' : '' %> />
                 <span class="tag-chip-pill"><i class="fa-solid fa-city"></i> Iconic Cities</span>
               </label>
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="boats" <%= activeTags.includes('boats') ? 'checked' : '' %> />
+                <input type="checkbox" class="visually-hidden" name="category" value="boats" <%= activeTags.includes('boats') ? 'checked' : '' %> />
                 <span class="tag-chip-pill"><i class="fa-solid fa-ship"></i> Houseboats</span>
               </label>
             </div>
           </div>
+
+          <%- include("../includes/amenity-fields", { amenityOptions, selectedAmenities: listing.amenities || [] }) %>
 
           <!-- Current Image Preview -->
           <% if (listing.image && listing.image.url) { %>
@@ -210,18 +208,6 @@
     box-shadow: var(--shadow-lg);
   }
 
-  .form-icon-pill {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: var(--primary-light);
-    color: var(--primary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.4rem;
-  }
-
   .current-img-preview-box {
     width: 100%;
     max-height: 240px;
@@ -259,8 +245,9 @@
     margin: 0;
   }
 
-  .tag-chip input[type="checkbox"] {
-    display: none;
+  .tag-chip input:focus-visible + .tag-chip-pill {
+    outline: 3px solid var(--primary);
+    outline-offset: 3px;
   }
 
   .tag-chip-pill {

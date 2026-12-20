@@ -1,15 +1,17 @@
 document.addEventListener("DOMContentLoaded", () => {
   const themeToggle = document.getElementById("themeToggle");
-  const currentTheme = localStorage.getItem("theme") || "light";
+  const currentTheme = document.documentElement.getAttribute("data-theme") || "light";
 
   const updateThemeIcon = (theme) => {
     if (!themeToggle) return;
     if (theme === "dark") {
       themeToggle.innerHTML = '<i class="bi bi-sun-fill text-warning"></i>';
       themeToggle.setAttribute("title", "Switch to light mode");
+      themeToggle.setAttribute("aria-label", "Switch to light mode");
     } else {
       themeToggle.innerHTML = '<i class="bi bi-moon-stars-fill"></i>';
       themeToggle.setAttribute("title", "Switch to dark mode");
+      themeToggle.setAttribute("aria-label", "Switch to dark mode");
     }
   };
 
@@ -24,7 +26,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
       document.documentElement.setAttribute("data-theme", nextTheme);
       document.documentElement.setAttribute("data-bs-theme", nextTheme);
-      localStorage.setItem("theme", nextTheme);
+      try {
+        localStorage.setItem("theme", nextTheme);
+      } catch {}
       updateThemeIcon(nextTheme);
     });
   }

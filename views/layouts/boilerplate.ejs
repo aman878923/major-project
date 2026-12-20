@@ -58,6 +58,7 @@
     <script src="/js/theme.js"></script>
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <%- include("../includes/navbar.ejs") %>
 
     <div class="main-content-wrapper">
@@ -65,7 +66,9 @@
         <%- include("../includes/flash.ejs") %>
       </div>
 
-      <%- body %>
+      <main id="main-content" tabindex="-1">
+        <%- body %>
+      </main>
     </div>
 
     <%- include("../includes/footer.ejs") %>

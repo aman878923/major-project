@@ -13,25 +13,13 @@
               class="auth-hero-img"
             />
             <div class="auth-hero-overlay"></div>
-            <div class="auth-hero-caption">
-              <span class="badge bg-white text-danger fw-bold mb-2">Join Wanderlust</span>
-              <h2 class="fw-bold text-white mb-2">Start your travel journey.</h2>
-              <p class="text-white-50 small mb-0">Join our worldwide community of travelers and hospitable hosts.</p>
-            </div>
           </div>
 
           <!-- Right Auth Form Side -->
           <div class="auth-form-side">
             <div class="auth-form-inner">
               <div class="auth-brand-header mb-4">
-                <div class="d-flex align-items-center gap-2 mb-2">
-                  <div class="brand-icon-box">
-                    <i class="fa-solid fa-compass"></i>
-                  </div>
-                  <span class="fs-4 fw-bold text-danger">Wanderlust</span>
-                </div>
-                <h3 class="fw-bold mb-1">Create an Account</h3>
-                <p class="text-muted small">Sign up in seconds to start exploring</p>
+                <h1 class="h3 fw-bold mb-2">Create an account</h1>
               </div>
 
               <!-- Signup Form -->
@@ -44,7 +32,7 @@
                     <input
                       type="text"
                       id="username"
-                      name="username"
+                      name="username" autocomplete="username"
                       class="form-control"
                       placeholder="Choose a username"
                       required
@@ -61,7 +49,7 @@
                     <input
                       type="email"
                       id="email"
-                      name="email"
+                      name="email" autocomplete="email"
                       class="form-control"
                       placeholder="name@example.com"
                       required
@@ -78,7 +66,7 @@
                     <input
                       type="password"
                       id="password"
-                      name="password"
+                      name="password" autocomplete="new-password"
                       class="form-control"
                       placeholder="Create a strong password"
                       required
@@ -149,12 +137,6 @@
     right: 0;
     bottom: 0;
     background: linear-gradient(to top, rgba(15, 23, 42, 0.88) 0%, rgba(15, 23, 42, 0.2) 60%);
-  }
-
-  .auth-hero-caption {
-    position: relative;
-    z-index: 2;
-    padding: 2.5rem;
   }
 
   .auth-form-side {

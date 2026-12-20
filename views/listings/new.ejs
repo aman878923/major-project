@@ -5,12 +5,8 @@
     <div class="col-lg-8 col-md-10">
       <div class="form-glass-card">
         <!-- Header -->
-        <div class="form-header-box text-center mb-4">
-          <div class="form-icon-pill mx-auto mb-2">
-            <i class="bi bi-house-add-fill"></i>
-          </div>
-          <h2 class="fw-bold mb-1">Host a New Home</h2>
-          <p class="text-muted small">Share your beautiful property with wanderers around the globe.</p>
+        <div class="form-header-box mb-4">
+          <h1 class="h3 fw-bold mb-2">List a home</h1>
         </div>
 
         <!-- Create Listing Form -->
@@ -113,47 +109,49 @@
             </label>
             <div class="tag-selection-grid">
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="trending" checked />
+                <input type="checkbox" class="visually-hidden" name="category" value="trending" checked />
                 <span class="tag-chip-pill"><i class="fa-solid fa-fire"></i> Trending</span>
               </label>
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="beach" />
+                <input type="checkbox" class="visually-hidden" name="category" value="beach" />
                 <span class="tag-chip-pill"><i class="fa-solid fa-umbrella-beach"></i> Beachfront</span>
               </label>
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="mountain" />
+                <input type="checkbox" class="visually-hidden" name="category" value="mountain" />
                 <span class="tag-chip-pill"><i class="fa-solid fa-mountain-sun"></i> Mountains</span>
               </label>
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="pools" />
+                <input type="checkbox" class="visually-hidden" name="category" value="pools" />
                 <span class="tag-chip-pill"><i class="fa-solid fa-person-swimming"></i> Amazing Pools</span>
               </label>
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="farms" />
+                <input type="checkbox" class="visually-hidden" name="category" value="farms" />
                 <span class="tag-chip-pill"><i class="fa-solid fa-cow"></i> Farms</span>
               </label>
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="camping" />
+                <input type="checkbox" class="visually-hidden" name="category" value="camping" />
                 <span class="tag-chip-pill"><i class="fa-solid fa-campground"></i> Camping</span>
               </label>
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="arctic" />
+                <input type="checkbox" class="visually-hidden" name="category" value="arctic" />
                 <span class="tag-chip-pill"><i class="fa-regular fa-snowflake"></i> Arctic</span>
               </label>
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="castles" />
+                <input type="checkbox" class="visually-hidden" name="category" value="castles" />
                 <span class="tag-chip-pill"><i class="fa-brands fa-fort-awesome"></i> Castles</span>
               </label>
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="iconic" />
+                <input type="checkbox" class="visually-hidden" name="category" value="iconic" />
                 <span class="tag-chip-pill"><i class="fa-solid fa-city"></i> Iconic Cities</span>
               </label>
               <label class="tag-chip">
-                <input type="checkbox" name="category" value="boats" />
+                <input type="checkbox" class="visually-hidden" name="category" value="boats" />
                 <span class="tag-chip-pill"><i class="fa-solid fa-ship"></i> Houseboats</span>
               </label>
             </div>
           </div>
+
+          <%- include("../includes/amenity-fields", { amenityOptions, selectedAmenities: [] }) %>
 
           <!-- Image Upload -->
           <div class="mb-4">
@@ -199,18 +197,6 @@
     box-shadow: var(--shadow-lg);
   }
 
-  .form-icon-pill {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: var(--primary-light);
-    color: var(--primary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.4rem;
-  }
-
   .input-group-text {
     background: var(--surface-hover);
     border: 1.5px solid var(--border-color);
@@ -234,8 +220,9 @@
     margin: 0;
   }
 
-  .tag-chip input[type="checkbox"] {
-    display: none;
+  .tag-chip input:focus-visible + .tag-chip-pill {
+    outline: 3px solid var(--primary);
+    outline-offset: 3px;
   }
 
   .tag-chip-pill {

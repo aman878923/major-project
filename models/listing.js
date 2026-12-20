@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const amenityOptions = require("../utils/amenities");
 const Schema = mongoose.Schema;
 
 const listingSchema = new Schema({
@@ -14,6 +15,11 @@ const listingSchema = new Schema({
   price: Number,
   location: String,
   country: String,
+  amenities: {
+    type: [String],
+    enum: amenityOptions.map(({ id }) => id),
+    default: [],
+  },
   category: {
     type: [String],
     default: ["trending"],

@@ -6,71 +6,140 @@ const Review = require("../models/review");
 const ExpressError = require("../utils/ExpressError");
 const { listingSchema } = require("../schema.js");
 const { cloudinary } = require("../cloudConfig.js");
+const amenityOptions = require("../utils/amenities");
 
+
+const categoryKeywordMap = {
+  beach: ["beach", "coast", "ocean", "sea", "waterfront", "island", "shore"],
+  mountain: ["mountain", "hill", "alps", "aspen", "valley", "cabin", "peak", "heights"],
+  pools: ["pool", "swim", "villa", "resort", "oasis"],
+  farms: ["farm", "ranch", "barn", "countryside", "vineyard", "acres"],
+  camping: ["camp", "tent", "glamping", "treehouse", "nature", "woods", "forest"],
+  arctic: ["arctic", "snow", "ice", "chalet", "ski", "winter", "igloo"],
+  castles: ["castle", "historic", "palace", "mansion", "manor", "château", "heritage"],
+  iconic: ["city", "downtown", "loft", "apartment", "urban", "center", "tower"],
+  boats: ["boat", "houseboat", "yacht", "lake", "canal", "floating", "cruise"],
+  trending: ["trending", "luxury", "famous", "cottage", "haven", "retreat", "villa"]
+};
+
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const sortOptions = {
+  featured: { _id: 1 },
+  "price-asc": { price: 1, _id: 1 },
+  "price-desc": { price: -1, _id: 1 },
+  "rating-desc": { avgRating: -1, _id: 1 },
+  newest: { _id: -1 },
+};
+const pageSize = 12;
+
+function parsePrice(value) {
+  if (typeof value !== "string" || !/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim())) {
+    return null;
+  }
+  const price = Number(value);
+  return Number.isFinite(price) ? price : null;
+}
 
 const listingsController = {
-  // Index - Show all listings or filter by category
   index: async (req, res) => {
-    const { category, search, sort = "featured" } = req.query;
-    let query = {};
+    const { search, category, sort, minPrice, maxPrice, page } = req.query;
+    const filters = {
+      search: typeof search === "string" ? search.trim().slice(0, 120) : "",
+      category: typeof category === "string" ? category.trim().toLowerCase().slice(0, 50) : "",
+      sort: typeof sort === "string" && Object.hasOwn(sortOptions, sort) ? sort : "featured",
+      minPrice: parsePrice(minPrice),
+      maxPrice: parsePrice(maxPrice),
+    };
+    const activeCategory = filters.category || "all";
+    const conditions = [];
 
-    if (category && category !== "all") {
-      const categoryKeywordMap = {
-        beach: ["beach", "coast", "ocean", "sea", "waterfront", "island", "shore"],
-        mountain: ["mountain", "hill", "alps", "aspen", "valley", "cabin", "peak", "heights"],
-        pools: ["pool", "swim", "villa", "resort", "oasis"],
-        farms: ["farm", "ranch", "barn", "countryside", "vineyard", "acres"],
-        camping: ["camp", "tent", "glamping", "treehouse", "nature", "woods", "forest"],
-        arctic: ["arctic", "snow", "ice", "chalet", "ski", "winter", "igloo"],
-        castles: ["castle", "historic", "palace", "mansion", "manor", "château", "heritage"],
-        iconic: ["city", "downtown", "loft", "apartment", "urban", "center", "tower"],
-        boats: ["boat", "houseboat", "yacht", "lake", "canal", "floating", "cruise"],
-        trending: ["trending", "luxury", "famous", "cottage", "haven", "retreat", "villa"]
-      };
-
-      const keywords = categoryKeywordMap[category.toLowerCase()] || [category];
-      const regexPatterns = keywords
-        .map((kw) => ({ title: { $regex: kw, $options: "i" } }))
-        .concat(keywords.map((kw) => ({ description: { $regex: kw, $options: "i" } })))
-        .concat(keywords.map((kw) => ({ location: { $regex: kw, $options: "i" } })))
-        .concat([{ category: { $regex: category, $options: "i" } }]);
-
-      query = { $or: regexPatterns };
+    if (filters.search) {
+      const pattern = new RegExp(escapeRegex(filters.search), "i");
+      conditions.push({
+        $or: ["title", "description", "location", "country", "category"].map((field) => ({
+          [field]: pattern,
+        })),
+      });
+    }
+    if (activeCategory !== "all") {
+      const keywords = Object.hasOwn(categoryKeywordMap, activeCategory)
+        ? categoryKeywordMap[activeCategory]
+        : [activeCategory];
+      const pattern = new RegExp(keywords.map(escapeRegex).join("|"), "i");
+      conditions.push({
+        $or: [
+          { category: new RegExp(escapeRegex(activeCategory), "i") },
+          ...["title", "description", "location"].map((field) => ({ [field]: pattern })),
+        ],
+      });
     }
 
-    let sortOption = {};
-    if (sort === "price-asc") sortOption = { price: 1 };
-    else if (sort === "price-desc") sortOption = { price: -1 };
-    else if (sort === "newest") sortOption = { _id: -1 };
+    const price = {};
+    if (filters.minPrice !== null) price.$gte = filters.minPrice;
+    if (filters.maxPrice !== null) price.$lte = filters.maxPrice;
+    if (Object.keys(price).length) conditions.push({ price });
+    const match = conditions.length ? { $and: conditions } : {};
 
-    let allListing = await Listing.find(query)
-      .populate("reviews", "rating")
-      .sort(sortOption)
-      .lean();
+    const invalidRange = filters.minPrice !== null && filters.maxPrice !== null
+      && filters.minPrice > filters.maxPrice;
+    const filterError = invalidRange ? "Minimum price must be at most the maximum price." : "";
+    const total = invalidRange ? 0 : await Listing.countDocuments(match);
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const requestedPage = typeof page === "string" && /^\d+$/.test(page) ? Number(page) : 1;
+    const currentPage = Math.min(Math.max(requestedPage, 1), totalPages);
+    const offset = (currentPage - 1) * pageSize;
 
-    allListing = allListing.map((l) => {
-      const reviewCount = l.reviews ? l.reviews.length : 0;
-      const avgRating = reviewCount > 0
-        ? (l.reviews.reduce((acc, r) => acc + (r.rating || 0), 0) / reviewCount).toFixed(2)
-        : null;
-      return { ...l, avgRating, reviewCount };
-    });
+    const ratingStages = [
+      {
+        $lookup: {
+          from: Review.collection.name,
+          localField: "reviews",
+          foreignField: "_id",
+          as: "listingReviews",
+        },
+      },
+      {
+        $addFields: {
+          avgRating: { $avg: "$listingReviews.rating" },
+          reviewCount: { $size: "$listingReviews" },
+        },
+      },
+    ];
+    const pageStages = [
+      { $sort: sortOptions[filters.sort] },
+      { $skip: offset },
+      { $limit: pageSize },
+    ];
+    const stages = filters.sort === "rating-desc"
+      ? [...ratingStages, ...pageStages]
+      : [...pageStages, ...ratingStages];
+    const allListing = total ? await Listing.aggregate([
+      { $match: match },
+      ...stages,
+      { $project: { title: 1, image: 1, location: 1, country: 1, price: 1, avgRating: 1, reviewCount: 1 } },
+    ]) : [];
 
-    if (sort === "rating-desc") {
-      allListing.sort((a, b) => (parseFloat(b.avgRating) || 0) - (parseFloat(a.avgRating) || 0));
-    }
+    const browseUrl = (overrides) => {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries({ ...filters, ...overrides })) {
+        if (value === null || value === "") continue;
+        if (key === "category" && value === "all") continue;
+        if (key === "sort" && value === "featured") continue;
+        params.set(key, value);
+      }
+      const query = params.toString();
+      return query ? "/listings?" + query : "/listings";
+    };
 
     res.render("listings/index.ejs", {
-      allListing,
-      activeCategory: category || "all",
-      searchQuery: search || "",
-      currentSort: sort,
+      allListing, filters, activeCategory, browseUrl, filterError, total, totalPages, currentPage, offset,
     });
   },
 
   // New - Show form to create new listing
   renderNewForm: (req, res) => {
-    res.render("listings/new.ejs");
+    res.render("listings/new.ejs", { amenityOptions });
   },
 
   // Show - Show details of one listing (optimized to single DB query)
@@ -109,6 +178,7 @@ const listingsController = {
 
     res.render("listings/show.ejs", {
       listing,
+      selectedAmenities: amenityOptions.filter(({ id }) => listing.amenities?.includes(id)),
       reviw: reviews,
       owner: listing.owner || { username: "Host" },
       avgRating,
@@ -159,7 +229,7 @@ const listingsController = {
       "/upload",
       "/upload/ar_1:1,c_auto,g_auto,w_200/r_50:50:50:50"
     ) : "";
-    res.render("listings/update.ejs", { listing, modifiedImgUrl });
+    res.render("listings/update.ejs", { listing, modifiedImgUrl, amenityOptions });
   },
 
   // Update - Update a listing
@@ -204,53 +274,6 @@ const listingsController = {
     req.flash("success", "listing updated");
     res.redirect(`/listings/${id}`);
   },
-  // to search a listing
-  search: async (req, res) => {
-    const searchText = (req.query.search || "").trim();
-    const sort = req.query.sort || "featured";
-    const sanitizedSearch = searchText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const regex = new RegExp(sanitizedSearch, "i");
-
-    const query = {
-      $or: [
-        { title: { $regex: regex } },
-        { description: { $regex: regex } },
-        { location: { $regex: regex } },
-        { country: { $regex: regex } },
-        { category: { $regex: regex } },
-      ],
-    };
-
-    let sortOption = {};
-    if (sort === "price-asc") sortOption = { price: 1 };
-    else if (sort === "price-desc") sortOption = { price: -1 };
-    else if (sort === "newest") sortOption = { _id: -1 };
-
-    let allListing = await Listing.find(query)
-      .populate("reviews", "rating")
-      .sort(sortOption)
-      .lean();
-
-    allListing = allListing.map((l) => {
-      const reviewCount = l.reviews ? l.reviews.length : 0;
-      const avgRating = reviewCount > 0
-        ? (l.reviews.reduce((acc, r) => acc + (r.rating || 0), 0) / reviewCount).toFixed(2)
-        : null;
-      return { ...l, avgRating, reviewCount };
-    });
-
-    if (sort === "rating-desc") {
-      allListing.sort((a, b) => (parseFloat(b.avgRating) || 0) - (parseFloat(a.avgRating) || 0));
-    }
-
-    res.render("listings/index.ejs", {
-      allListing,
-      activeCategory: "all",
-      searchQuery: searchText,
-      currentSort: sort,
-    });
-  },
-
   // Delete - Delete a listing
   delete: async (req, res) => {
     let { id } = req.params;
@@ -282,6 +305,9 @@ const listingsController = {
       let errMsg = result.error.details.map((el) => el.message).join(",");
       throw new ExpressError(400, errMsg);
     } else {
+      if (result.value.amenities !== undefined) {
+        req.body.amenities = result.value.amenities;
+      }
       next();
     }
   },

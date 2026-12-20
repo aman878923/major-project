@@ -1,0 +1,21 @@
+<fieldset class="mb-4">
+  <legend class="form-label fw-semibold fs-6">Amenities</legend>
+  <input type="hidden" name="amenities" value="" />
+  <div class="row row-cols-1 row-cols-sm-2 g-2">
+    <% for (const amenity of amenityOptions) { %>
+      <div class="col">
+        <div class="form-check">
+          <input
+            class="form-check-input"
+            type="checkbox"
+            name="amenities"
+            id="amenity-<%= amenity.id %>"
+            value="<%= amenity.id %>"
+            <%= selectedAmenities.includes(amenity.id) ? "checked" : "" %>
+          />
+          <label class="form-check-label" for="amenity-<%= amenity.id %>"><%= amenity.label %></label>
+        </div>
+      </div>
+    <% } %>
+  </div>
+</fieldset>

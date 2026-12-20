@@ -16,8 +16,8 @@ router.route("/").get(WrapAsync(listingsController.index)).post(
   listingsController.validateListing,
   WrapAsync(listingsController.create)
 );
-//search route
-router.get("/search", WrapAsync(listingsController.search));
+// Keep existing search links working through the browse handler.
+router.get("/search", WrapAsync(listingsController.index));
 // New route
 router.get("/new", isLoggedin, listingsController.renderNewForm);
 
