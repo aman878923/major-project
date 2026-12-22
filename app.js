@@ -31,6 +31,7 @@ const userRouter = require("./routes/user.js");
 const bookingRouter = require("./routes/booking");
 const { randomUUID } = require("node:crypto");
 
+const Booking = require("./models/booking.js");
 const mongoose = require("mongoose");
 const session = require("express-session");
 const MongoStore = require("connect-mongo");
@@ -44,6 +45,7 @@ main()
 
 async function main() {
   await mongoose.connect(dbUrl);
+  await Booking.init();
 }
 
 // Performance: Response Compression (Gzip / Brotli)

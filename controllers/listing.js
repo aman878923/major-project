@@ -221,11 +221,7 @@ const listingsController = {
       conditions.push({ owner: { $type: "objectId" }, price: { $type: "number", $gte: 0 } });
     }
     const match = conditions.length ? { $and: conditions } : {};
-    const total = filterError ? 0 : await Listing.countDocuments(match);
-    const totalPages = Math.max(1, Math.ceil(total / pageSize));
-    const requestedPage = typeof page === "string" && /^\d+$/.test(page) ? Number(page) : 1;
-    const currentPage = Math.min(Math.max(requestedPage, 1), totalPages);
-    const offset = (currentPage - 1) * pageSize;
+    const requestedPage = typeof page === "string" && /^\d+$/.test(page) ? Math.max(Number(page), 1) : 1;
 
     const ratingStages = [
       {
@@ -252,20 +248,46 @@ const listingsController = {
     } else if (sortByTotal) {
       resultSort = { stayTotal: resultSort.price, _id: 1 };
     }
-    const pageStages = [
-      ...(sortByTotal ? [{ $addFields: { stayTotal: stayTotalExpression(nights) } }] : []),
-      { $sort: resultSort },
-      { $skip: offset },
-      { $limit: pageSize },
-    ];
-    const stages = filters.sort === "rating-desc"
-      ? [...ratingStages, ...pageStages]
-      : [...pageStages, ...ratingStages];
-    const allListing = total ? await Listing.aggregate([
-      { $match: match },
-      ...stages,
-      { $project: { title: 1, image: 1, location: 1, country: 1, price: 1, cleaningFee: 1, avgRating: 1, reviewCount: 1 } },
-    ]) : [];
+    const projectStage = {
+      $project: { title: 1, image: 1, location: 1, country: 1, price: 1, cleaningFee: 1, avgRating: 1, reviewCount: 1 },
+    };
+    const buildDataStages = (skipOffset) => {
+      const pageStages = [
+        ...(sortByTotal ? [{ $addFields: { stayTotal: stayTotalExpression(nights) } }] : []),
+        { $sort: resultSort },
+        { $skip: skipOffset },
+        { $limit: pageSize },
+      ];
+      const orderedStages = filters.sort === "rating-desc"
+        ? [...ratingStages, ...pageStages]
+        : [...pageStages, ...ratingStages];
+      return [...orderedStages, projectStage];
+    };
+
+    let total = 0;
+    let allListing = [];
+    if (!filterError) {
+      const [facetResult] = await Listing.aggregate([
+        { $match: match },
+        {
+          $facet: {
+            metadata: [{ $count: "total" }],
+            data: buildDataStages((requestedPage - 1) * pageSize),
+          },
+        },
+      ]);
+      total = facetResult?.metadata?.[0]?.total || 0;
+      allListing = facetResult?.data || [];
+    }
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const currentPage = Math.min(requestedPage, totalPages);
+    const offset = (currentPage - 1) * pageSize;
+    if (total > 0 && requestedPage > totalPages) {
+      allListing = await Listing.aggregate([
+        { $match: match },
+        ...buildDataStages(offset),
+      ]);
+    }
 
     const browseUrl = (overrides) => {
       const params = new URLSearchParams();

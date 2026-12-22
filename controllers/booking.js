@@ -103,7 +103,6 @@ module.exports.create = async (req, res) => {
     return flashBack(req, res, path, "error", "Those dates are unavailable. Choose another stay.");
   }
 
-  await Booking.init();
   // Release the pending-request index entry when the same guest retries expired dates.
   await Booking.updateMany({
     listing: listing._id, guest: req.user._id, checkIn, checkOut, status: "pending",
@@ -154,7 +153,6 @@ module.exports.transition = (action) => async (req, res) => {
   if (await cancelIfListingRemoved(booking)) {
     return flashBack(req, res, path, "error", "This listing has been removed.");
   }
-  if (action === "accept") await Booking.init();
 
   try {
     const now = new Date();

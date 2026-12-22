@@ -70,7 +70,6 @@ module.exports.block = async (req, res) => {
     return redirect(req, res, path, "error", `Choose a current or future first night and a range of 1–${MAX_NIGHTS} nights.`);
   }
 
-  await Booking.init();
   try {
     const block = await Booking.create({
       listing: listing._id, listingTitle: listing.title, host: req.user._id,

@@ -51,6 +51,8 @@ const listingSchema = new Schema({
 listingSchema.index({ category: 1 });
 listingSchema.index({ price: 1 });
 listingSchema.index({ location: 1, country: 1 });
+listingSchema.index({ owner: 1, status: 1 });
+listingSchema.index({ status: 1, price: 1 });
 
 const Listing = mongoose.model("Listing", listingSchema);
 module.exports = Listing;
