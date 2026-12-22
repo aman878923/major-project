@@ -57,12 +57,57 @@
 
 <fieldset class="form-section-card">
   <legend class="form-section-legend">
+    <i class="bi bi-calendar-check" aria-hidden="true"></i> Booking &amp; stay rules
+  </legend>
+  <div class="row g-3 mb-3">
+    <div class="col-md-6">
+      <label for="bookingMode" class="form-label">Booking mode</label>
+      <select id="bookingMode" name="bookingMode" class="form-select">
+        <option value="request" <%= (property?.bookingMode || "request") === "request" ? "selected" : "" %>>Request to book (host approves)</option>
+        <option value="instant" <%= property?.bookingMode === "instant" ? "selected" : "" %>>Instant Book (auto-confirm open dates)</option>
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label for="cancellationPolicy" class="form-label">Cancellation policy</label>
+      <select id="cancellationPolicy" name="cancellationPolicy" class="form-select">
+        <option value="flexible" <%= (property?.cancellationPolicy || "flexible") === "flexible" ? "selected" : "" %>>Flexible (100% refund up to 1 day before)</option>
+        <option value="moderate" <%= property?.cancellationPolicy === "moderate" ? "selected" : "" %>>Moderate (100% up to 5 days, 50% up to 1 day)</option>
+        <option value="strict" <%= property?.cancellationPolicy === "strict" ? "selected" : "" %>>Strict (100% up to 14 days, 50% up to 7 days)</option>
+      </select>
+    </div>
+  </div>
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+      <label for="minNights" class="form-label">Min nights</label>
+      <input id="minNights" name="minNights" type="number" min="1" max="90" class="form-control tabular-nums" value="<%= property?.minNights ?? 1 %>" />
+    </div>
+    <div class="col-6 col-md-3">
+      <label for="maxNights" class="form-label">Max nights</label>
+      <input id="maxNights" name="maxNights" type="number" min="1" max="90" class="form-control tabular-nums" value="<%= property?.maxNights ?? 90 %>" />
+    </div>
+    <div class="col-6 col-md-3">
+      <label for="checkInTime" class="form-label">Check-in time</label>
+      <input id="checkInTime" name="checkInTime" type="time" class="form-control tabular-nums" value="<%= property?.checkInTime || '14:00' %>" />
+    </div>
+    <div class="col-6 col-md-3">
+      <label for="checkOutTime" class="form-label">Check-out time</label>
+      <input id="checkOutTime" name="checkOutTime" type="time" class="form-control tabular-nums" value="<%= property?.checkOutTime || '11:00' %>" />
+    </div>
+  </div>
+  <div class="mb-0">
+    <label for="houseRules" class="form-label">House rules <span class="text-muted small">(optional)</span></label>
+    <textarea id="houseRules" name="houseRules" class="form-control" rows="2" maxlength="1000" placeholder="e.g. No smoking indoors, quiet hours after 10 PM, pets welcome on request."><%= property?.houseRules || "" %></textarea>
+  </div>
+</fieldset>
+
+<fieldset class="form-section-card">
+  <legend class="form-section-legend">
     <i class="bi bi-images" aria-hidden="true"></i> Property photos
   </legend>
   <% if (photos.length) { %>
-    <div class="row g-3 mb-3">
+    <div class="row g-3 mb-3" id="photoOrderGrid">
       <% for (const [index, photo] of photos.entries()) { %>
-        <div class="col-6 col-md-4">
+        <div class="col-6 col-md-4" draggable="true" data-photo-item>
           <div class="photo-manager-card">
             <img src="<%= photo.url %>" alt="Property photo <%= index + 1 %>" />
             <label class="d-flex align-items-center gap-2 small fw-semibold mb-1">
@@ -84,7 +129,8 @@
   <% } %>
   <label for="image" class="form-label">Upload photos</label>
   <input type="file" id="image" name="image" class="form-control" accept="image/jpeg,image/png,image/webp,image/gif" multiple />
-  <p class="form-text mb-0">Add up to 8 photos, 8 MB each. New photos appear in upload order. Save the listing to reorder them or choose a cover.</p>
+  <p id="photoUploadStatus" class="form-text text-danger mt-1 mb-0" role="alert" hidden></p>
+  <p class="form-text mb-0">Add up to 8 photos, 8 MB each. Drag existing photo cards to reorder, or save to apply new uploads.</p>
 </fieldset>
 
 <% if (aiCopyEnabled) { %>
@@ -105,5 +151,5 @@
       <button type="button" class="btn btn-sm btn-brand-primary" id="useListingCopy">Use this draft</button>
     </div>
   </fieldset>
-  <script src="/js/listing-editor.js" defer></script>
 <% } %>
+<script src="/js/listing-editor.js" defer></script>

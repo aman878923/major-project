@@ -100,7 +100,16 @@
 
               <p class="fw-bold fs-6 mb-0 tabular-nums text-brand"><%= money.format(booking.total) %> <span class="small fw-normal text-muted">total</span></p>
               <% if (!hosting && booking.status === "confirmed" && booking.checkOut > today && booking.listing?.privateAddress) { %>
-                <p class="mt-2 mb-0"><strong>Property address</strong><br><%= booking.listing.privateAddress %></p>
+                <p class="mt-2 mb-0 small"><strong>Property address</strong><br><%= booking.listing.privateAddress %></p>
+              <% } %>
+              <% if (booking.arrivalWindow) { %>
+                <p class="small text-muted mt-2 mb-0"><i class="bi bi-clock me-1" aria-hidden="true"></i>Arrival: <strong class="text-body"><%= booking.arrivalWindow %></strong></p>
+              <% } %>
+              <% if (booking.guestMessage) { %>
+                <p class="small text-muted mt-2 mb-0 fst-italic">&ldquo;<%= booking.guestMessage %>&rdquo;</p>
+              <% } %>
+              <% if (booking.status === "cancelled" && booking.refundAmount != null) { %>
+                <p class="small text-muted mt-2 mb-0">Refund: <strong class="text-body tabular-nums"><%= money.format(booking.refundAmount) %></strong> (<%= booking.refundPercentage ?? 0 %>%)</p>
               <% } %>
 
               <% if (booking.subtotal != null && booking.cleaningFee != null) { %>

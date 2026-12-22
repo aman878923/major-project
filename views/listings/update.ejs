@@ -31,7 +31,7 @@
             <p class="text-muted small mb-0">Update details, photos, pricing, or amenities for your stay.</p>
           </div>
           <span class="status-pill status-pill-<%= listing.status === 'draft' ? 'draft' : 'published' %>">
-            <%= listing.status === "draft" ? "Draft" : "Published" %>
+            <%= listing.status === "draft" ? "Draft" : listing.status === "paused" ? "Paused" : "Published" %>
           </span>
         </div>
 
@@ -42,6 +42,7 @@
           class="needs-validation"
           enctype="multipart/form-data"
         >
+          <input type="hidden" name="bookingToken" value="<%= bookingToken %>" />
           <fieldset class="form-section-card">
             <legend class="form-section-legend">
               <i class="bi bi-card-text" aria-hidden="true"></i> Basics

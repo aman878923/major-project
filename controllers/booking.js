@@ -1,14 +1,31 @@
 const mongoose = require("mongoose");
 const Booking = require("../models/booking");
 const Listing = require("../models/listing");
+const User = require("../models/user");
 const ExpressError = require("../utils/ExpressError");
-const { quoteStay } = require("../utils/stayPricing");
+const { quoteStay, calculateRefund } = require("../utils/stayPricing");
+const { sendBookingNotificationEmail } = require("../utils/mailer");
 
 const { MAX_NIGHTS, RESPONSE_WINDOW, dateKey, stayNights, responseDeadline } = require("../utils/bookingDates");
 
 function flashBack(req, res, path, type, message) {
   req.flash(type, message);
   return res.redirect(303, path);
+}
+
+function notifyUserByEmail(userId, payload) {
+  if (!userId) return;
+  User.findById(userId)
+    .select("email")
+    .lean()
+    .then((user) => {
+      if (user?.email) {
+        return sendBookingNotificationEmail({ to: user.email, ...payload });
+      }
+    })
+    .catch((err) => {
+      console.warn("Booking email notification failed:", err.message);
+    });
 }
 
 async function cancelIfListingRemoved(booking) {
@@ -68,7 +85,8 @@ module.exports.show = (hosting) => async (req, res) => {
 module.exports.create = async (req, res) => {
   const { id } = req.params;
   if (!mongoose.isObjectIdOrHexString(id)) throw new ExpressError(404, "Listing not found");
-  const listing = await Listing.findOne({ _id: id, status: { $ne: "draft" } }).select("title owner price cleaningFee maxGuests");
+  const listing = await Listing.findOne({ _id: id, status: { $nin: ["draft", "paused"] } })
+    .select("title owner price cleaningFee maxGuests bookingMode cancellationPolicy minNights maxNights");
   if (!listing) throw new ExpressError(404, "Listing not found");
 
   const path = `/listings/${id}#bookingCard`;
@@ -76,11 +94,16 @@ module.exports.create = async (req, res) => {
     return flashBack(req, res, path, "error", "This listing cannot be booked by your account.");
   }
 
-  const { checkIn, checkOut, guests, quotedRate, quotedTotal } = req.body;
+  const { checkIn, checkOut, guests, quotedRate, quotedTotal, guestMessage, arrivalWindow } = req.body;
   const now = new Date();
   const bookedNights = stayNights(checkIn, checkOut, now);
+  const minNights = listing.minNights || 1;
+  const maxStayNights = listing.maxNights || MAX_NIGHTS;
   if (!bookedNights.length) {
     return flashBack(req, res, path, "error", "Choose a current or future check-in and a stay of 1–90 nights.");
+  }
+  if (bookedNights.length < minNights || bookedNights.length > maxStayNights) {
+    return flashBack(req, res, path, "error", `This stay requires between ${minNights} and ${maxStayNights} nights.`);
   }
   if (typeof guests !== "string" || !/^[1-9]\d*$/.test(guests) || Number(guests) > listing.maxGuests) {
     return flashBack(req, res, path, "error", `This listing allows up to ${listing.maxGuests} guests.`);
@@ -108,6 +131,14 @@ module.exports.create = async (req, res) => {
     listing: listing._id, guest: req.user._id, checkIn, checkOut, status: "pending",
     createdAt: { $lte: new Date(+now - RESPONSE_WINDOW) },
   }, { $set: { status: "expired" } });
+
+  const isInstant = listing.bookingMode === "instant";
+  const cleanMessage = typeof guestMessage === "string" ? guestMessage.trim().slice(0, 500) : "";
+  const cleanArrival = typeof arrivalWindow === "string" ? arrivalWindow.trim().slice(0, 60) : "";
+  const notifications = isInstant
+    ? [{ audience: "both", message: "Instant booking confirmed.", at: now }]
+    : [];
+
   try {
     const booking = await Booking.create({
       listing: listing._id,
@@ -121,15 +152,50 @@ module.exports.create = async (req, res) => {
       subtotal,
       cleaningFee,
       total,
+      guestMessage: cleanMessage || undefined,
+      arrivalWindow: cleanArrival || undefined,
+      cancellationPolicy: listing.cancellationPolicy || "flexible",
+      notifications,
       bookedNights,
+      status: isInstant ? "confirmed" : "pending",
     });
     if (await cancelIfListingRemoved(booking)) {
       return flashBack(req, res, "/trips", "error", "The listing was removed before your request could be made.");
     }
   } catch (err) {
     if (err.code !== 11000) throw err;
+    if (isInstant) {
+      return flashBack(req, res, path, "error", "Those dates are unavailable. Choose another stay.");
+    }
     return flashBack(req, res, "/trips", "error", "You already have a pending request for those dates.");
   }
+
+  const baseUrl = `${req.protocol}://${req.get("host")}`;
+  if (isInstant) {
+    notifyUserByEmail(listing.owner, {
+      subject: `New instant booking: ${listing.title}`,
+      heading: "New instant booking confirmed",
+      bodyText: `${req.user.username} booked ${listing.title} for ${checkIn} to ${checkOut} (${guests} guests). Total: ₹${total}.`,
+      actionUrl: `${baseUrl}/hosting/bookings`,
+      actionLabel: "Manage host bookings",
+    });
+    notifyUserByEmail(req.user._id, {
+      subject: `Booking confirmed: ${listing.title}`,
+      heading: "Your stay is confirmed",
+      bodyText: `Your instant booking at ${listing.title} for ${checkIn} to ${checkOut} is confirmed. Total: ₹${total}.`,
+      actionUrl: `${baseUrl}/trips`,
+      actionLabel: "View My Trips",
+    });
+    return flashBack(req, res, "/trips", "success", "Instant booking confirmed! Check My Trips for your stay details.");
+  }
+
+  notifyUserByEmail(listing.owner, {
+    subject: `New booking request: ${listing.title}`,
+    heading: "New stay request",
+    bodyText: `${req.user.username} requested ${listing.title} for ${checkIn} to ${checkOut} (${guests} guests).${cleanMessage ? `\n\nMessage: "${cleanMessage}"` : ""}`,
+    actionUrl: `${baseUrl}/hosting/bookings`,
+    actionLabel: "Review request",
+  });
 
   return flashBack(req, res, "/trips", "success", "Request sent. Check My Trips for the host’s response.");
 };
@@ -148,22 +214,32 @@ module.exports.transition = (action) => async (req, res) => {
   const { role, from, to, message } = transitions[action];
   const path = role === "host" ? "/hosting/bookings" : "/trips";
   const filter = { _id: bookingId, [role]: req.user._id, kind: { $ne: "block" } };
-  const booking = await Booking.findOne(filter).select("listing status");
+  const booking = await Booking.findOne(filter).select("listing listingTitle status host guest checkIn checkOut total cancellationPolicy");
   if (!booking) throw new ExpressError(404, "Booking not found");
   if (await cancelIfListingRemoved(booking)) {
     return flashBack(req, res, path, "error", "This listing has been removed.");
   }
 
+  let refundInfo = null;
+  const now = new Date();
+  let notificationMessage = message;
+  const setFields = { status: to };
+  if (action === "cancel" || action === "cancelTrip") {
+    refundInfo = calculateRefund(booking, role, now);
+    setFields.refundAmount = refundInfo.refundAmount;
+    setFields.refundPercentage = refundInfo.refundPercentage;
+    notificationMessage = `${message} (${refundInfo.refundPercentage}% refund: ₹${refundInfo.refundAmount.toLocaleString("en-IN")})`;
+  }
+
   try {
-    const now = new Date();
     const timing = from === "pending"
       ? { checkIn: { $gte: dateKey(now) }, createdAt: { $gt: new Date(+now - RESPONSE_WINDOW) } }
       : { checkIn: { $gt: dateKey(now) } };
     const updated = await Booking.findOneAndUpdate(
       { ...filter, ...timing, status: from },
       {
-        $set: { status: to },
-        $push: { notifications: { audience: role === "host" ? "guest" : "host", message, at: now } },
+        $set: setFields,
+        $push: { notifications: { audience: role === "host" ? "guest" : "host", message: notificationMessage, at: now } },
       },
       { new: true }
     );
@@ -176,7 +252,23 @@ module.exports.transition = (action) => async (req, res) => {
     return flashBack(req, res, path, "error", "These dates overlap a confirmed stay or host block. Decline the request or leave it pending.");
   }
 
-  return flashBack(req, res, path, "success", `Booking ${to}.`);
+  const baseUrl = `${req.protocol}://${req.get("host")}`;
+  const recipientId = role === "host" ? booking.guest : booking.host;
+  const recipientPath = role === "host" ? "/trips" : "/hosting/bookings";
+  if (action !== "withdraw") {
+    notifyUserByEmail(recipientId, {
+      subject: `Booking update: ${booking.listingTitle}`,
+      heading: `Booking ${to}`,
+      bodyText: `${notificationMessage}\nStay: ${booking.listingTitle} (${booking.checkIn} to ${booking.checkOut}).`,
+      actionUrl: `${baseUrl}${recipientPath}`,
+      actionLabel: role === "host" ? "View My Trips" : "Manage bookings",
+    });
+  }
+
+  const flashMsg = refundInfo
+    ? `Booking cancelled (${refundInfo.refundPercentage}% refund: ₹${refundInfo.refundAmount.toLocaleString("en-IN")}).`
+    : `Booking ${to}.`;
+  return flashBack(req, res, path, "success", flashMsg);
 };
 
 module.exports.today = dateKey;

@@ -33,12 +33,24 @@ const { randomUUID } = require("node:crypto");
 const { thumbnailUrl } = require("./utils/listingPhotos.js");
 
 const Booking = require("./models/booking.js");
+const { RESPONSE_WINDOW } = require("./utils/bookingDates.js");
 const mongoose = require("mongoose");
 const session = require("express-session");
 const MongoStore = require("connect-mongo");
 
 const dbUrl = process.env.ATLASPASSWORD || "mongodb://127.0.0.1:27017/wanderlust";
 const sessionSecret = process.env.SECRET || "thisshouldbeabettersecret";
+
+async function expireStaleBookings() {
+  const cutoff = new Date(Date.now() - RESPONSE_WINDOW);
+  await Booking.updateMany(
+    { kind: { $ne: "block" }, status: "pending", createdAt: { $lte: cutoff } },
+    {
+      $set: { status: "expired" },
+      $push: { notifications: { audience: "both", message: "The booking request expired.", at: new Date() } },
+    }
+  );
+}
 
 main()
   .then(() => console.log("Mongoose connected successfully"))
@@ -50,6 +62,10 @@ async function main() {
     serverSelectionTimeoutMS: 5000,
   });
   await Booking.init();
+  await expireStaleBookings().catch(() => {});
+  setInterval(() => {
+    expireStaleBookings().catch((err) => console.warn("Booking expiry sweep failed:", err.message));
+  }, 15 * 60 * 1000).unref();
 }
 
 // Performance: Response Compression (Gzip / Brotli)

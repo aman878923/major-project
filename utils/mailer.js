@@ -182,4 +182,28 @@ async function sendPasswordResetEmail({ to, username, resetUrl, expiresMinutes =
   return sendViaGmailSmtp({ to, ...content });
 }
 
-module.exports = { isMailConfigured, getActiveProvider, sendPasswordResetEmail };
+async function sendBookingNotificationEmail({ to, subject, heading, bodyText, actionUrl, actionLabel = "View booking" }) {
+  const provider = getActiveProvider();
+  if (!provider || !to) return false;
+
+  const safeHeading = escapeHtml(heading || subject);
+  const safeBody = escapeHtml(bodyText || "").replace(/\n/g, "<br />");
+  const safeUrl = actionUrl ? escapeHtml(actionUrl) : "";
+  const safeLabel = escapeHtml(actionLabel);
+
+  const text = [heading, "", bodyText, actionUrl ? `\n${actionLabel}: ${actionUrl}` : ""].filter(Boolean).join("\n");
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1b1b18; line-height: 1.6; max-width: 560px; margin: 0 auto; padding: 24px;">
+      <h2 style="margin: 0 0 12px; color: #215746;">${safeHeading}</h2>
+      <p style="margin: 0 0 18px;">${safeBody}</p>
+      ${safeUrl ? `<p style="margin: 24px 0;"><a href="${safeUrl}" style="display: inline-block; background: #215746; color: #ffffff; text-decoration: none; padding: 11px 20px; border-radius: 999px; font-weight: 600;">${safeLabel}</a></p>` : ""}
+      <p style="margin-top: 24px; font-size: 12px; color: #75756e;">Wanderlust Stays</p>
+    </div>
+  `;
+
+  if (provider === "brevo") return sendViaBrevo({ to, subject, text, html });
+  if (provider === "resend") return sendViaResend({ to, subject, text, html });
+  return sendViaGmailSmtp({ to, subject, text, html });
+}
+
+module.exports = { isMailConfigured, getActiveProvider, sendPasswordResetEmail, sendBookingNotificationEmail };

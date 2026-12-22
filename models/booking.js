@@ -22,6 +22,11 @@ const bookingSchema = new Schema({
   subtotal: Number,
   cleaningFee: Number,
   estimatedTax: Number,
+  guestMessage: { type: String, trim: true, maxlength: 500 },
+  arrivalWindow: { type: String, trim: true, maxlength: 60 },
+  cancellationPolicy: { type: String, enum: ["flexible", "moderate", "strict"], default: "flexible" },
+  refundAmount: Number,
+  refundPercentage: Number,
   notifications: [notificationSchema],
   bookedNights: { type: [String], required: true },
   status: {

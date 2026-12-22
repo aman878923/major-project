@@ -204,6 +204,7 @@
                   method="post"
                   class="d-inline"
                 >
+                  <input type="hidden" name="bookingToken" value="<%= bookingToken %>" />
                   <button
                     class="btn btn-brand-danger"
                     onclick="return confirm('Are you sure you want to delete this listing? This action cannot be undone.');"
@@ -212,6 +213,32 @@
                   </button>
                 </form>
               </div>
+            <% } %>
+          </div>
+
+          <!-- Stay & House Rules -->
+          <div class="detail-card">
+            <h2 class="h4 fw-bold mb-3">Stay &amp; house rules</h2>
+            <div class="row g-3 small mb-<%= listing.houseRules ? '3' : '0' %>">
+              <div class="col-6 col-sm-3">
+                <div class="text-muted">Check-in</div>
+                <div class="fw-semibold tabular-nums"><%= listing.checkInTime || "14:00" %></div>
+              </div>
+              <div class="col-6 col-sm-3">
+                <div class="text-muted">Check-out</div>
+                <div class="fw-semibold tabular-nums"><%= listing.checkOutTime || "11:00" %></div>
+              </div>
+              <div class="col-6 col-sm-3">
+                <div class="text-muted">Stay length</div>
+                <div class="fw-semibold tabular-nums"><%= listing.minNights || 1 %>&ndash;<%= listing.maxNights || 90 %> nights</div>
+              </div>
+              <div class="col-6 col-sm-3">
+                <div class="text-muted">Cancellation</div>
+                <div class="fw-semibold text-capitalize"><%= listing.cancellationPolicy || "flexible" %></div>
+              </div>
+            </div>
+            <% if (listing.houseRules) { %>
+              <p class="small text-muted mb-0 pt-3 border-top" style="white-space: pre-line;"><%= listing.houseRules %></p>
             <% } %>
           </div>
 
@@ -426,19 +453,44 @@
                     </div>
                   </div>
 
+                  <% if (canRequestBooking) { %>
+                    <div class="mb-3">
+                      <label for="arrivalWindow" class="form-label x-small text-muted text-uppercase fw-bold mb-1">Arrival window <span class="fw-normal text-lowercase">(optional)</span></label>
+                      <select id="arrivalWindow" name="arrivalWindow" class="form-select form-select-sm">
+                        <option value="">Flexible / not sure yet</option>
+                        <option value="12:00 - 15:00">12:00 PM – 3:00 PM</option>
+                        <option value="15:00 - 18:00">3:00 PM – 6:00 PM</option>
+                        <option value="18:00 - 21:00">6:00 PM – 9:00 PM</option>
+                        <option value="After 21:00">After 9:00 PM</option>
+                      </select>
+                    </div>
+                    <div class="mb-3">
+                      <label for="guestMessage" class="form-label x-small text-muted text-uppercase fw-bold mb-1">Message to host <span class="fw-normal text-lowercase">(optional)</span></label>
+                      <textarea id="guestMessage" name="guestMessage" rows="2" maxlength="500" class="form-control form-control-sm" placeholder="Share your trip purpose or arrival notes..."></textarea>
+                    </div>
+                  <% } %>
+
                   <div class="d-grid mb-2">
                     <button
                       class="btn btn-brand-primary py-3 fs-6 fw-bold"
                       id="reserveBtn"
                       type="<%= canRequestBooking ? 'submit' : 'button' %>"
                     >
-                      <%= canRequestBooking ? "Review booking request" : "View price estimate" %>
+                      <% if (!canRequestBooking) { %>
+                        View price estimate
+                      <% } else if (listing.bookingMode === 'instant') { %>
+                        <i class="bi bi-lightning-charge-fill me-1" aria-hidden="true"></i> Instant Book
+                      <% } else { %>
+                        Review booking request
+                      <% } %>
                     </button>
                   </div>
                 </form>
 
                 <p class="text-center text-muted small mb-3" id="estimateHelp" aria-live="polite">
-                  Your stay is confirmed when the host accepts your request.
+                  <%= listing.bookingMode === "instant"
+                    ? "Open dates confirm immediately upon submission."
+                    : "Your stay is confirmed when the host accepts your request." %>
                 </p>
 
                 <% if (bookedStays.length) { %>
@@ -554,7 +606,9 @@
 </div>
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr" defer></script>
 <script>
   document.addEventListener("DOMContentLoaded", function () {
     const publicMap = document.getElementById("map");
@@ -593,6 +647,35 @@
         date.setUTCDate(date.getUTCDate() + days);
         return date.toISOString().slice(0, 10);
       };
+      if (window.flatpickr) {
+        const disabledRanges = bookedStays.map((s) => ({
+          from: s.checkIn,
+          to: addDays(s.checkOut, -1),
+        }));
+        const todayStr = "<%= bookingToday %>";
+        let outPicker;
+        window.flatpickr(checkinInput, {
+          dateFormat: "Y-m-d",
+          minDate: todayStr,
+          disable: disabledRanges,
+          onChange: ([selected]) => {
+            if (selected && outPicker) {
+              const nextDay = addDays(selected, 1);
+              outPicker.set("minDate", nextDay);
+              if (checkoutInput.value && checkoutInput.value <= checkinInput.value) {
+                outPicker.setDate(nextDay, true);
+              }
+            }
+            checkinInput.dispatchEvent(new Event("change"));
+          },
+        });
+        outPicker = window.flatpickr(checkoutInput, {
+          dateFormat: "Y-m-d",
+          minDate: addDays(checkinInput.value || todayStr, 1),
+          disable: bookedStays.map((s) => ({ from: addDays(s.checkIn, 1), to: s.checkOut })),
+          onChange: () => checkoutInput.dispatchEvent(new Event("change")),
+        });
+      }
       if (!checkinInput.value) checkinInput.value = addDays(checkinInput.min, 1);
       if (!checkoutInput.value) checkoutInput.value = addDays(checkinInput.value, 3);
 

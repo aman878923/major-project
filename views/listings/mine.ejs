@@ -31,6 +31,7 @@
             listing.image?.url ||
             "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400&auto=format&fit=crop";
           const isDraft = listing.status === "draft";
+          const isPaused = listing.status === "paused";
         %>
         <article class="soft-card d-flex flex-wrap align-items-center justify-content-between gap-3">
           <div class="d-flex align-items-center gap-3 min-w-0">
@@ -38,8 +39,8 @@
             <div class="min-w-0">
               <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                 <h2 class="h6 fw-bold mb-0 text-truncate"><%= listing.title || "Untitled listing" %></h2>
-                <span class="status-pill status-pill-<%= isDraft ? 'draft' : 'published' %>">
-                  <%= isDraft ? "Draft" : "Published" %>
+                <span class="status-pill status-pill-<%= isDraft || isPaused ? 'draft' : 'published' %>">
+                  <%= isDraft ? "Draft" : isPaused ? "Paused" : "Published" %>
                 </span>
               </div>
               <p class="small text-muted mb-0">
@@ -64,6 +65,15 @@
             <a class="btn btn-sm btn-brand-outline" href="/hosting/availability?listing=<%= listing._id %>">
               <i class="bi bi-calendar3" aria-hidden="true"></i> Availability
             </a>
+            <% if (!isDraft) { %>
+              <form method="post" action="/listings/<%= listing._id %>/toggle-status" class="d-inline">
+                <input type="hidden" name="bookingToken" value="<%= bookingToken %>" />
+                <button type="submit" class="btn btn-sm btn-brand-outline">
+                  <i class="bi bi-<%= isPaused ? 'play-circle' : 'pause-circle' %>" aria-hidden="true"></i>
+                  <%= isPaused ? "Resume" : "Pause" %>
+                </button>
+              </form>
+            <% } %>
           </div>
         </article>
       <% } %>

@@ -53,9 +53,12 @@ async function saveListing(req, res, listing) {
   try {
     const { value, error } = listingSchema.validate(req.body);
     if (error) throw new ExpressError(400, error.message);
-    const { intent, photoOrder, removePhoto, coverPhoto, revision, image, ...details } = value;
+    const { intent, photoOrder, removePhoto, coverPhoto, revision, image, bookingToken, ...details } = value;
     if (!listing.isNew && revision !== undefined && revision !== (listing.__v ?? 0)) {
       throw new ExpressError(409, "The listing changed while you were editing. Reload it and try again.");
+    }
+    if ((details.minNights || 1) > (details.maxNights || 90)) {
+      throw new ExpressError(400, "Minimum nights cannot exceed maximum nights.");
     }
     const photos = arrangePhotos(listing, uploads, { photoOrder, removePhoto, coverPhoto, image });
     const draft = intent === "draft";
@@ -74,7 +77,8 @@ async function saveListing(req, res, listing) {
     for (const key of ["price", "bedrooms", "beds", "bathrooms"]) {
       if (req.body[key] === "") details[key] = undefined;
     }
-    Object.assign(listing, details, { status: draft ? "draft" : "published", photos, image: photos[0] });
+    const nextStatus = draft ? "draft" : listing.status === "paused" ? "paused" : "published";
+    Object.assign(listing, details, { status: nextStatus, photos, image: photos[0] });
     await listing.save();
   } catch (error) {
     await destroyPhotos(uploads);
@@ -156,7 +160,7 @@ const listingsController = {
       recommend: req.query.recommend === "1" ? "1" : "",
     };
     const activeCategory = filters.category || "all";
-    const conditions = [{ status: { $ne: "draft" } }];
+    const conditions = [{ status: { $nin: ["draft", "paused"] } }];
     if (filters.recommend) conditions.push({ price: { $type: "number", $gte: 0 } });
 
     if (filters.search) {
@@ -339,7 +343,7 @@ const listingsController = {
     let { id } = req.params;
     let listing = await Listing.findOne(req.listingPreview
       ? { _id: id, owner: req.user._id }
-      : { _id: id, status: { $ne: "draft" } })
+      : { _id: id, status: { $nin: ["draft", "paused"] } })
       .select("+latitude +longitude")
       .populate({
         path: "reviews",
@@ -350,7 +354,7 @@ const listingsController = {
       })
       .populate("owner", "username email");
 
-    if (!listing || (listing.status === "draft" && !req.listingPreview)) {
+    if (!listing || ((listing.status === "draft" || listing.status === "paused") && !req.listingPreview)) {
       req.flash("error", "Listing does not exist");
       return res.redirect("/listings");
     }
@@ -411,12 +415,26 @@ const listingsController = {
       .select("title image images status location country price")
       .sort({ _id: -1 })
       .lean();
-    res.render("listings/mine.ejs", { listings });
+    res.render("listings/mine.ejs", { listings, bookingToken: req.session.bookingToken });
   },
 
   preview: async (req, res) => {
     req.listingPreview = true;
     return listingsController.show(req, res);
+  },
+
+  toggleStatus: async (req, res) => {
+    const listing = await Listing.findOne({ _id: req.params.id, owner: req.user._id }).select("status");
+    if (!listing) throw new ExpressError(404, "Listing not found");
+    if (listing.status === "draft") {
+      req.flash("error", "Publish your draft before pausing or unpausing it.");
+      return res.redirect(303, "/listings/mine");
+    }
+    const nextStatus = listing.status === "paused" ? "published" : "paused";
+    listing.status = nextStatus;
+    await listing.save();
+    req.flash("success", nextStatus === "paused" ? "Listing paused. Guests can no longer book it." : "Listing is live again.");
+    return res.redirect(303, "/listings/mine");
   },
 
   renderEditForm: async (req, res) => {
