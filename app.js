@@ -30,6 +30,7 @@ const reviewsRouter = require("./routes/review.js");
 const userRouter = require("./routes/user.js");
 const bookingRouter = require("./routes/booking");
 const { randomUUID } = require("node:crypto");
+const { thumbnailUrl } = require("./utils/listingPhotos.js");
 
 const Booking = require("./models/booking.js");
 const mongoose = require("mongoose");
@@ -44,7 +45,10 @@ main()
   .catch((err) => console.log("Mongoose connection error:", err));
 
 async function main() {
-  await mongoose.connect(dbUrl);
+  await mongoose.connect(dbUrl, {
+    maxPoolSize: 10,
+    serverSelectionTimeoutMS: 5000,
+  });
   await Booking.init();
 }
 
@@ -123,15 +127,21 @@ store.on("error", (err) => {
   console.log("Error in Mongo session store:", err);
 });
 
+// Health check / Keep-alive endpoint (before session/DB middleware to avoid unnecessary session writes)
+app.get("/health", (req, res) => {
+  res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
+});
+
 const cookieOptions = {
   store,
   secret: sessionSecret,
   resave: false,
-  saveUninitialized: true,
+  saveUninitialized: false,
   cookie: {
-    expires: Date.now() + 7 * 24 * 60 * 60 * 1000,
     maxAge: 7 * 24 * 60 * 60 * 1000,
     httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
   },
 };
 
@@ -166,6 +176,7 @@ app.use((req, res, next) => {
   res.locals.success = req.flash("success");
   res.locals.error = req.flash("error");
   res.locals.currUser = req.user;
+  res.locals.thumbUrl = thumbnailUrl;
   if (req.user) {
     req.session.bookingToken ||= randomUUID();
     res.locals.logoutToken = req.session.bookingToken;
@@ -173,11 +184,6 @@ app.use((req, res, next) => {
     res.locals.logoutToken = null;
   }
   next();
-});
-
-// Health check / Keep-alive endpoint (for uptime monitors & Render pingers)
-app.get("/health", (req, res) => {
-  res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
 // Route middleware setup

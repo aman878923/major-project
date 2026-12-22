@@ -7,12 +7,16 @@ module.exports = async (req, res) => {
   const bookings = await Booking.find({
     $or: [{ host: user }, { guest: user }],
     kind: { $ne: "block" },
-  }).select("host status listingTitle checkIn checkOut createdAt notifications").lean();
+  })
+    .select("host status listingTitle checkIn checkOut createdAt notifications")
+    .sort({ updatedAt: -1 })
+    .limit(100)
+    .lean();
 
   const notifications = [];
   for (const booking of bookings) {
     const role = booking.host.equals(user) ? "host" : "guest";
-    const events = booking.notifications || [];
+    const events = [...(booking.notifications || [])];
     if (role === "host") {
       events.push({ audience: "host", message: "A guest requested a stay.", at: booking.createdAt });
     }

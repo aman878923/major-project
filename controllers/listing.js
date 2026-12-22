@@ -330,6 +330,7 @@ const listingsController = {
     }
     const quote = quoteStay(rate, nights, cleaningFee);
     if (!Number.isFinite(quote.total)) return res.status(400).json({ error: "Enter a valid nightly rate." });
+    res.set("Cache-Control", "public, max-age=300");
     return res.json(quote);
   },
 
@@ -406,7 +407,10 @@ const listingsController = {
   create: (req, res) => saveListing(req, res, new Listing({ owner: req.user._id })),
 
   mine: async (req, res) => {
-    const listings = await Listing.find({ owner: req.user._id }).sort({ _id: -1 }).lean();
+    const listings = await Listing.find({ owner: req.user._id })
+      .select("title image images status location country price")
+      .sort({ _id: -1 })
+      .lean();
     res.render("listings/mine.ejs", { listings });
   },
 

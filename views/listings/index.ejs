@@ -240,10 +240,11 @@
           <article class="property-card">
             <div class="property-img-wrapper">
               <img
-                src="<%= listing.image && listing.image.url ? listing.image.url : 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6' %>"
+                src="<%= thumbUrl(listing.image && listing.image.url ? listing.image.url : 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6', 600) %>"
                 alt="<%= listing.title %>"
                 class="property-img"
                 loading="lazy"
+                decoding="async"
               />
               <div class="property-badge">
                 <% if (listing.avgRating) { %>

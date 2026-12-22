@@ -33,4 +33,18 @@ async function destroyPhotos(photos) {
   }));
 }
 
-module.exports = { MAX_PHOTOS, getPhotos, arrangePhotos, destroyPhotos };
+function thumbnailUrl(url, width = 600) {
+  if (typeof url !== "string" || !url) return url;
+  if (url.includes("res.cloudinary.com") && url.includes("/upload/")) {
+    return url.replace(/\/upload\/(?:[^/]+\/)?/, `/upload/q_auto,f_auto,w_${width},c_limit/`);
+  }
+  if (url.includes("images.unsplash.com")) {
+    const separator = url.includes("?") ? "&" : "?";
+    return url.includes("w=")
+      ? url.replace(/([?&])w=\d+/, `$1w=${width}`)
+      : `${url}${separator}w=${width}&auto=format&fit=crop`;
+  }
+  return url;
+}
+
+module.exports = { MAX_PHOTOS, getPhotos, arrangePhotos, destroyPhotos, thumbnailUrl };
