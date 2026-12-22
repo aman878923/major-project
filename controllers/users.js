@@ -6,7 +6,7 @@ const Listing = require("../models/listing.js");
 const Review = require("../models/review.js");
 const Booking = require("../models/booking.js");
 const { getPhotos, destroyPhotos } = require("../utils/listingPhotos.js");
-const { isMailConfigured, sendPasswordResetEmail } = require("../utils/mailer.js");
+const { isMailConfigured, sendPasswordResetEmail, sendSecurityAlertEmail } = require("../utils/mailer.js");
 const {
   signupSchema,
   forgotPasswordSchema,
@@ -14,6 +14,8 @@ const {
   updateEmailSchema,
   changePasswordSchema,
   deleteAccountSchema,
+  updateProfileSchema,
+  notificationPrefsSchema,
 } = require("../schema.js");
 const { sanitizeRedirectUrl, getAuthContextMessage } = require("../middleware.js");
 
@@ -29,6 +31,19 @@ function getBaseUrl(req) {
   const configured = process.env.APP_URL?.trim();
   if (configured) return configured.replace(/\/+$/, "");
   return `${req.protocol}://${req.get("host")}`;
+}
+
+function sendSecurityAlert(req, { to, username, eventTitle, eventDetails }) {
+  if (!to) return;
+  sendSecurityAlertEmail({
+    to,
+    username,
+    eventTitle,
+    eventDetails,
+    actionUrl: `${getBaseUrl(req)}/account`,
+  }).catch((err) => {
+    console.warn("Security alert email failed:", err.message);
+  });
 }
 
 const usersController = {
@@ -77,6 +92,7 @@ const usersController = {
 
       req.login(regUser, (err) => {
         if (err) return next(err);
+        req.session.sessionVersion = regUser.sessionVersion || 1;
         req.flash("success", `Welcome to Wanderlust, ${regUser.username}!`);
         return req.session.save(() => res.redirect(redirectUrl));
       });
@@ -108,6 +124,7 @@ const usersController = {
       req.session.cookie.expires = false;
       req.session.cookie.maxAge = null;
     }
+    req.session.sessionVersion = req.user.sessionVersion || 1;
     delete req.session.lastLoginIdentifier;
     delete req.session.redirectUrl;
     req.flash("success", `Welcome back, ${req.user.username}!`);
@@ -291,6 +308,119 @@ const usersController = {
     });
   },
 
+  // Update profile details & optional avatar upload
+  updateProfile: async (req, res) => {
+    const { error, value } = updateProfileSchema.validate(
+      {
+        fullName: typeof req.body?.fullName === "string" ? req.body.fullName : "",
+        bio: typeof req.body?.bio === "string" ? req.body.bio : "",
+        phone: typeof req.body?.phone === "string" ? req.body.phone : "",
+        removeAvatar: req.body?.removeAvatar === "1" ? "1" : "0",
+      },
+      { abortEarly: true }
+    );
+
+    if (error) {
+      if (req.file?.filename) await destroyPhotos([req.file]);
+      req.flash("error", error.details[0].message);
+      return res.redirect("/account");
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      if (req.file?.filename) await destroyPhotos([req.file]);
+      req.flash("error", "Account not found.");
+      return res.redirect("/login");
+    }
+
+    const previousAvatar = user.avatar?.filename ? { filename: user.avatar.filename } : null;
+    user.fullName = value.fullName || "";
+    user.bio = value.bio || "";
+    user.phone = value.phone || "";
+
+    if (req.file?.path && req.file?.filename) {
+      user.avatar = {
+        url: req.file.path.replace("/upload/", "/upload/q_auto,f_auto,w_400,h_400,c_fill,g_face/"),
+        filename: req.file.filename,
+      };
+    } else if (value.removeAvatar === "1") {
+      user.avatar = undefined;
+    }
+
+    try {
+      await user.save();
+    } catch (err) {
+      if (req.file?.filename) await destroyPhotos([req.file]);
+      throw err;
+    }
+
+    if ((req.file || value.removeAvatar === "1") && previousAvatar) {
+      await destroyPhotos([previousAvatar]);
+    }
+
+    req.flash("success", "Your profile has been updated.");
+    return res.redirect("/account");
+  },
+
+  // Update email notification preferences
+  updatePreferences: async (req, res) => {
+    const { value } = notificationPrefsSchema.validate({
+      bookingUpdates: req.body?.bookingUpdates === "1",
+      marketingTips: req.body?.marketingTips === "1",
+    });
+
+    await User.updateOne(
+      { _id: req.user._id },
+      { $set: { notificationPrefs: value } }
+    );
+    req.flash("success", "Notification preferences saved.");
+    return res.redirect("/account");
+  },
+
+  // Sign out all other active devices by bumping sessionVersion
+  revokeOtherSessions: async (req, res) => {
+    const updated = await User.findByIdAndUpdate(
+      req.user._id,
+      { $inc: { sessionVersion: 1 } },
+      { new: true }
+    );
+    if (!updated) {
+      req.flash("error", "Account not found.");
+      return res.redirect("/login");
+    }
+    req.session.sessionVersion = updated.sessionVersion;
+    sendSecurityAlert(req, {
+      to: updated.email,
+      username: updated.username,
+      eventTitle: "All other sessions signed out",
+      eventDetails: "You signed out all other devices connected to your Wanderlust account.",
+    });
+    req.flash("success", "All other signed-in devices have been signed out.");
+    return req.session.save(() => res.redirect("/account"));
+  },
+
+  // Download account data as JSON
+  exportData: async (req, res) => {
+    const userId = req.user._id;
+    const [user, listings, bookings, reviews] = await Promise.all([
+      User.findById(userId).select("-hash -salt -__v").lean(),
+      Listing.find({ owner: userId }).select("-__v").lean(),
+      Booking.find({ $or: [{ guest: userId }, { host: userId }], kind: { $ne: "block" } }).select("-__v").lean(),
+      Review.find({ author: userId }).select("-__v").lean(),
+    ]);
+
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      account: user,
+      listings,
+      bookings,
+      reviews,
+    };
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="wanderlust-account-${user?.username || "export"}.json"`);
+    return res.send(JSON.stringify(payload, null, 2));
+  },
+
   // Update account email (requires current password)
   updateEmail: async (req, res) => {
     const { error, value } = updateEmailSchema.validate(
@@ -329,6 +459,7 @@ const usersController = {
       return res.redirect("/account");
     }
 
+    const previousEmail = user.email;
     try {
       user.email = value.email;
       await user.save();
@@ -341,6 +472,19 @@ const usersController = {
       );
       return res.redirect("/account");
     }
+
+    sendSecurityAlert(req, {
+      to: previousEmail,
+      username: user.username,
+      eventTitle: "Account email address changed",
+      eventDetails: `The email address on your Wanderlust account was changed from ${previousEmail} to ${value.email}.`,
+    });
+    sendSecurityAlert(req, {
+      to: value.email,
+      username: user.username,
+      eventTitle: "Account email address updated",
+      eventDetails: `This email address (${value.email}) is now linked to your Wanderlust account.`,
+    });
 
     req.flash("success", "Your email address has been updated.");
     return res.redirect("/account");
@@ -372,14 +516,23 @@ const usersController = {
       await user.changePassword(value.currentPassword, value.newPassword);
       user.resetPasswordToken = undefined;
       user.resetPasswordExpires = undefined;
+      user.sessionVersion = (user.sessionVersion || 1) + 1;
       await user.save();
+      req.session.sessionVersion = user.sessionVersion;
     } catch (err) {
       req.flash("error", err.name === "IncorrectPasswordError" ? "Your current password is incorrect." : err.message);
       return res.redirect("/account");
     }
 
-    req.flash("success", "Your password has been updated successfully.");
-    return res.redirect("/account");
+    sendSecurityAlert(req, {
+      to: user.email,
+      username: user.username,
+      eventTitle: "Your password was changed",
+      eventDetails: "Your Wanderlust password was just updated, and any other active sessions were signed out.",
+    });
+
+    req.flash("success", "Your password has been updated and other sessions were signed out.");
+    return req.session.save(() => res.redirect("/account"));
   },
 
   // Permanently delete account (requires current password and typing DELETE)
@@ -413,8 +566,11 @@ const usersController = {
     const ownedListings = await Listing.find({ owner: userId });
     const ownedListingIds = ownedListings.map((l) => l._id);
 
-    // 1. Clean up Cloudinary photos for owned listings
-    const allPhotos = ownedListings.flatMap((listing) => getPhotos(listing));
+    // 1. Clean up Cloudinary photos for owned listings and user avatar
+    const allPhotos = [
+      ...ownedListings.flatMap((listing) => getPhotos(listing)),
+      ...(user.avatar?.filename ? [{ filename: user.avatar.filename }] : []),
+    ];
     if (allPhotos.length) {
       await destroyPhotos(allPhotos);
     }

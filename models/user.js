@@ -10,6 +10,36 @@ const userSchema = new Schema({
     lowercase: true,
     trim: true,
   },
+  fullName: {
+    type: String,
+    trim: true,
+    maxlength: 80,
+    default: "",
+  },
+  bio: {
+    type: String,
+    trim: true,
+    maxlength: 500,
+    default: "",
+  },
+  phone: {
+    type: String,
+    trim: true,
+    maxlength: 24,
+    default: "",
+  },
+  avatar: {
+    url: String,
+    filename: String,
+  },
+  notificationPrefs: {
+    bookingUpdates: { type: Boolean, default: true },
+    marketingTips: { type: Boolean, default: false },
+  },
+  sessionVersion: {
+    type: Number,
+    default: 1,
+  },
   resetPasswordToken: {
     type: String,
     select: false,
@@ -18,7 +48,7 @@ const userSchema = new Schema({
     type: Date,
     select: false,
   },
-});
+}, { timestamps: true });
 
 userSchema.plugin(passportLocalMongoose);
 module.exports = mongoose.model("User", userSchema);

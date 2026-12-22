@@ -206,4 +206,28 @@ async function sendBookingNotificationEmail({ to, subject, heading, bodyText, ac
   return sendViaGmailSmtp({ to, subject, text, html });
 }
 
-module.exports = { isMailConfigured, getActiveProvider, sendPasswordResetEmail, sendBookingNotificationEmail };
+async function sendSecurityAlertEmail({ to, username, eventTitle, eventDetails, actionUrl }) {
+  const provider = getActiveProvider();
+  if (!provider || !to) return false;
+
+  const subject = `Wanderlust security alert: ${eventTitle}`;
+  const heading = eventTitle;
+  const bodyText = `Hi ${username || "there"},\n\n${eventDetails}\n\nIf you did not make this change, reset your password and sign out other devices from Account Settings immediately.`;
+
+  return sendBookingNotificationEmail({
+    to,
+    subject,
+    heading,
+    bodyText,
+    actionUrl,
+    actionLabel: "Review Account Settings",
+  });
+}
+
+module.exports = {
+  isMailConfigured,
+  getActiveProvider,
+  sendPasswordResetEmail,
+  sendBookingNotificationEmail,
+  sendSecurityAlertEmail,
+};

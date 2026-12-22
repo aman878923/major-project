@@ -89,6 +89,10 @@ module.exports.verifyLogoutToken = (req, res, next) => {
 
 module.exports.verifyAccountToken = (req, res, next) => {
   if (!req.session.bookingToken || req.body?.accountToken !== req.session.bookingToken) {
+    if (req.file?.filename) {
+      const { destroyPhotos } = require("./utils/listingPhotos");
+      destroyPhotos([req.file]).catch(() => {});
+    }
     return next(new ExpressError(403, "This account form has expired. Reload the page and try again."));
   }
   next();

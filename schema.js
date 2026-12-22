@@ -135,3 +135,28 @@ module.exports.deleteAccountSchema = joi.object({
     "any.required": 'Type DELETE in capital letters to confirm account deletion.',
   }),
 });
+
+module.exports.updateProfileSchema = joi.object({
+  fullName: joi.string().trim().max(80).allow("", null).messages({
+    "string.max": "Full name must be at most 80 characters.",
+  }),
+  bio: joi.string().trim().max(500).allow("", null).messages({
+    "string.max": "Bio must be at most 500 characters.",
+  }),
+  phone: joi
+    .string()
+    .trim()
+    .max(24)
+    .pattern(/^[+0-9()\s-]*$/)
+    .allow("", null)
+    .messages({
+      "string.max": "Phone number must be at most 24 characters.",
+      "string.pattern.base": "Phone number can only contain digits, spaces, +, -, and parentheses.",
+    }),
+  removeAvatar: joi.string().valid("0", "1").default("0"),
+});
+
+module.exports.notificationPrefsSchema = joi.object({
+  bookingUpdates: joi.boolean().default(false),
+  marketingTips: joi.boolean().default(false),
+});

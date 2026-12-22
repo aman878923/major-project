@@ -172,6 +172,23 @@ passport.use(new localStrategy(User.authenticate()));
 passport.serializeUser(User.serializeUser());
 passport.deserializeUser(User.deserializeUser());
 
+// Invalidate sessions signed in before a "sign out other devices" revocation
+app.use((req, res, next) => {
+  if (req.user) {
+    const userVersion = req.user.sessionVersion || 1;
+    const sessionVersion = req.session.sessionVersion ?? 1;
+    if (sessionVersion !== userVersion) {
+      return req.logout((err) => {
+        if (err) return next(err);
+        req.flash("error", "You were signed out from another device. Please sign in again.");
+        return req.session.save(() => res.redirect("/login"));
+      });
+    }
+    req.session.sessionVersion = userVersion;
+  }
+  next();
+});
+
 // Request logging
 app.use(
   morgan(function (tokens, req, res) {

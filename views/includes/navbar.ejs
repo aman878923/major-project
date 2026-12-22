@@ -97,9 +97,13 @@
             aria-expanded="false"
           >
             <span class="user-avatar" aria-hidden="true">
-              <%= (currUser.username || "U").charAt(0).toUpperCase() %>
+              <% if (currUser.avatar && currUser.avatar.url) { %>
+                <img src="<%= currUser.avatar.url %>" alt="" />
+              <% } else { %>
+                <%= (currUser.username || "U").charAt(0).toUpperCase() %>
+              <% } %>
             </span>
-            <span class="fw-semibold small text-truncate" style="max-width: 120px;"><%= currUser.username %></span>
+            <span class="fw-semibold small text-truncate" style="max-width: 120px;"><%= currUser.fullName || currUser.username %></span>
           </a>
           <ul class="dropdown-menu dropdown-menu-end user-dropdown-card">
             <li>

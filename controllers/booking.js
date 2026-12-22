@@ -16,10 +16,10 @@ function flashBack(req, res, path, type, message) {
 function notifyUserByEmail(userId, payload) {
   if (!userId) return;
   User.findById(userId)
-    .select("email")
+    .select("email notificationPrefs")
     .lean()
     .then((user) => {
-      if (user?.email) {
+      if (user?.email && user.notificationPrefs?.bookingUpdates !== false) {
         return sendBookingNotificationEmail({ to: user.email, ...payload });
       }
     })

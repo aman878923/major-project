@@ -12,6 +12,10 @@ const {
 } = require("../middleware.js");
 const WrapAsync = require("../utils/WrapAsync");
 const rateLimit = require("express-rate-limit");
+const multer = require("multer");
+const { storage } = require("../cloudConfig");
+
+const avatarUpload = multer({ storage, limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
 
 // Rate limiter for authentication routes (10 requests per 15 minutes)
 const authLimiter = rateLimit({
@@ -63,6 +67,26 @@ router
 
 // Account settings
 router.get("/account", isLoggedin, WrapAsync(usersController.renderAccountSettings));
+router.post(
+  "/account/profile",
+  isLoggedin,
+  avatarUpload.single("avatar"),
+  verifyAccountToken,
+  WrapAsync(usersController.updateProfile)
+);
+router.post(
+  "/account/preferences",
+  isLoggedin,
+  verifyAccountToken,
+  WrapAsync(usersController.updatePreferences)
+);
+router.post(
+  "/account/sessions/revoke",
+  isLoggedin,
+  verifyAccountToken,
+  WrapAsync(usersController.revokeOtherSessions)
+);
+router.get("/account/export", isLoggedin, WrapAsync(usersController.exportData));
 router.post(
   "/account/email",
   isLoggedin,

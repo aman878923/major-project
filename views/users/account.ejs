@@ -14,12 +14,23 @@
   <!-- Profile Overview Card -->
   <div class="soft-card mb-4 d-flex flex-wrap align-items-center justify-content-between gap-4">
     <div class="d-flex align-items-center gap-3">
-      <span class="user-avatar" style="width: 56px; height: 56px; font-size: 1.35rem;" aria-hidden="true">
-        <%= (user.username || "U").charAt(0).toUpperCase() %>
+      <span class="user-avatar" style="width: 60px; height: 60px; font-size: 1.35rem;" aria-hidden="true">
+        <% if (user.avatar && user.avatar.url) { %>
+          <img src="<%= user.avatar.url %>" alt="<%= user.username %>" />
+        <% } else { %>
+          <%= (user.username || "U").charAt(0).toUpperCase() %>
+        <% } %>
       </span>
       <div>
-        <h2 class="h5 fw-bold mb-0"><%= user.username %></h2>
-        <p class="text-muted small mb-0"><%= user.email %></p>
+        <h2 class="h5 fw-bold mb-0"><%= user.fullName || user.username %></h2>
+        <p class="text-muted small mb-0">
+          @<%= user.username %> &middot; <%= user.email %>
+        </p>
+        <% if (user.createdAt) { %>
+          <p class="x-small text-muted mb-0 mt-1">
+            Member since <%= new Intl.DateTimeFormat("en", { month: "short", year: "numeric" }).format(new Date(user.createdAt)) %>
+          </p>
+        <% } %>
       </div>
     </div>
 
@@ -39,6 +50,147 @@
       <div class="px-3 py-2 rounded-3 border text-center" style="background: var(--surface-muted); min-width: 82px;">
         <div class="fw-bold fs-5 text-brand"><%= stats.reviewCount %></div>
         <div class="x-small text-muted text-uppercase fw-bold">Reviews</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile & Preferences Row -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-7">
+      <div class="soft-card h-100">
+        <h2 class="h5 fw-bold mb-1 d-flex align-items-center gap-2">
+          <i class="bi bi-person-badge text-brand" aria-hidden="true"></i> Profile Details
+        </h2>
+        <p class="text-muted small mb-3">Personalize how hosts and guests recognize you on Wanderlust.</p>
+
+        <form action="/account/profile" method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+          <input type="hidden" name="accountToken" value="<%= accountToken %>" />
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="profileFullName" class="form-label">Full Name</label>
+              <input
+                type="text"
+                id="profileFullName"
+                name="fullName"
+                maxlength="80"
+                class="form-control"
+                placeholder="e.g. Aarav Sharma"
+                value="<%= user.fullName || '' %>"
+              />
+            </div>
+            <div class="col-md-6">
+              <label for="profilePhone" class="form-label">Phone Number <span class="text-muted small">(optional)</span></label>
+              <input
+                type="tel"
+                id="profilePhone"
+                name="phone"
+                maxlength="24"
+                pattern="[+0-9()\s\-]*"
+                class="form-control tabular-nums"
+                placeholder="e.g. +91 98765 43210"
+                value="<%= user.phone || '' %>"
+              />
+              <div class="invalid-feedback">Enter a valid phone number.</div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="profileBio" class="form-label">Short Bio <span class="text-muted small">(optional)</span></label>
+            <textarea
+              id="profileBio"
+              name="bio"
+              rows="2"
+              maxlength="500"
+              class="form-control"
+              placeholder="Tell travelers or hosts a little about yourself..."
+            ><%= user.bio || '' %></textarea>
+          </div>
+
+          <div class="mb-3">
+            <label for="profileAvatar" class="form-label">Profile Photo <span class="text-muted small">(max 5 MB)</span></label>
+            <input
+              type="file"
+              id="profileAvatar"
+              name="avatar"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              class="form-control"
+            />
+            <p id="avatarUploadError" class="form-text text-danger mt-1 mb-0" role="alert" hidden></p>
+            <% if (user.avatar && user.avatar.url) { %>
+              <label class="form-check-label d-flex align-items-center gap-2 small text-muted mt-2">
+                <input type="checkbox" name="removeAvatar" value="1" class="form-check-input mt-0" />
+                Remove current profile photo
+              </label>
+            <% } %>
+          </div>
+
+          <button type="submit" class="btn btn-brand-primary">
+            <i class="bi bi-check2" aria-hidden="true"></i> Save profile
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-5 d-flex flex-column gap-4">
+      <div class="soft-card">
+        <h2 class="h5 fw-bold mb-1 d-flex align-items-center gap-2">
+          <i class="bi bi-bell text-brand" aria-hidden="true"></i> Email Preferences
+        </h2>
+        <p class="text-muted small mb-3">Choose which email notifications you want to receive.</p>
+
+        <form action="/account/preferences" method="post">
+          <input type="hidden" name="accountToken" value="<%= accountToken %>" />
+          <div class="form-check form-switch mb-2">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              role="switch"
+              id="prefBookingUpdates"
+              name="bookingUpdates"
+              value="1"
+              <%= user.notificationPrefs?.bookingUpdates !== false ? "checked" : "" %>
+            />
+            <label class="form-check-label small fw-semibold" for="prefBookingUpdates">
+              Booking requests &amp; stay updates
+            </label>
+          </div>
+          <div class="form-check form-switch mb-3">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              role="switch"
+              id="prefMarketingTips"
+              name="marketingTips"
+              value="1"
+              <%= user.notificationPrefs?.marketingTips ? "checked" : "" %>
+            />
+            <label class="form-check-label small fw-semibold" for="prefMarketingTips">
+              Seasonal travel ideas &amp; hosting tips
+            </label>
+          </div>
+          <button type="submit" class="btn btn-sm btn-brand-outline">
+            <i class="bi bi-check2" aria-hidden="true"></i> Save preferences
+          </button>
+        </form>
+      </div>
+
+      <div class="soft-card">
+        <h2 class="h5 fw-bold mb-1 d-flex align-items-center gap-2">
+          <i class="bi bi-laptop text-brand" aria-hidden="true"></i> Sessions &amp; Data
+        </h2>
+        <p class="text-muted small mb-3">Protect your account across devices or export a copy of your data.</p>
+        <div class="d-flex flex-wrap gap-2">
+          <form action="/account/sessions/revoke" method="post" class="d-inline">
+            <input type="hidden" name="accountToken" value="<%= accountToken %>" />
+            <button type="submit" class="btn btn-sm btn-brand-outline">
+              <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Sign out other devices
+            </button>
+          </form>
+          <a href="/account/export" class="btn btn-sm btn-brand-outline">
+            <i class="bi bi-download" aria-hidden="true"></i> Download my data
+          </a>
+        </div>
       </div>
     </div>
   </div>
@@ -335,5 +487,21 @@
     }
 
     if (confirmPw) confirmPw.addEventListener("input", syncMatch);
+
+    const avatarInput = document.getElementById("profileAvatar");
+    const avatarError = document.getElementById("avatarUploadError");
+    if (avatarInput && avatarError) {
+      avatarInput.addEventListener("change", () => {
+        const file = avatarInput.files?.[0];
+        if (file && file.size > 5 * 1024 * 1024) {
+          avatarError.textContent = "Profile photo must be 5 MB or smaller.";
+          avatarError.hidden = false;
+          avatarInput.value = "";
+        } else {
+          avatarError.textContent = "";
+          avatarError.hidden = true;
+        }
+      });
+    }
   });
 </script>
