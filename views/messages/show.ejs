@@ -1,0 +1,105 @@
+<% layout("/layouts/boilerplate") %>
+<%
+  const otherName = counterparty ? (counterparty.fullName || counterparty.username) : "Unavailable user";
+  const listingThumb = conversation.listing?.image?.url || "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400&auto=format&fit=crop";
+%>
+
+<section
+  class="container py-4 py-md-5"
+  style="max-width: 820px;"
+  data-conversation-id="<%= conversation._id %>"
+  data-conversation-role="<%= myRole %>"
+>
+  <a class="back-link" href="/messages"><i class="bi bi-arrow-left" aria-hidden="true"></i> All messages</a>
+
+  <!-- Header Card -->
+  <div class="soft-card mb-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3 min-w-0">
+      <span class="user-avatar" style="width: 48px; height: 48px; font-size: 1.15rem;" aria-hidden="true">
+        <% if (counterparty?.avatar?.url) { %>
+          <img src="<%= counterparty.avatar.url %>" alt="<%= otherName %>" />
+        <% } else { %>
+          <%= otherName.charAt(0).toUpperCase() %>
+        <% } %>
+      </span>
+      <div class="min-w-0">
+        <h1 class="h5 fw-bold mb-0 text-truncate">
+          <% if (counterparty?.username) { %>
+            <a href="/users/<%= encodeURIComponent(counterparty.username) %>" class="text-reset text-decoration-none">
+              <%= otherName %>
+            </a>
+          <% } else { %>
+            <%= otherName %>
+          <% } %>
+        </h1>
+        <p class="small text-muted mb-0">
+          <%= myRole === "host" ? "Guest inquiry" : "Host" %>
+          <% if (counterparty?.username) { %> &middot; @<%= counterparty.username %><% } %>
+        </p>
+      </div>
+    </div>
+
+    <% if (conversation.listing) { %>
+      <a href="/listings/<%= conversation.listing._id %>" class="d-flex align-items-center gap-2 text-decoration-none text-reset rounded-3 border p-2" style="background: var(--surface-muted); max-width: 300px;">
+        <img
+          src="<%= thumbUrl(listingThumb, 200) %>"
+          alt=""
+          class="rounded-2 flex-shrink-0"
+          style="width: 52px; height: 40px; object-fit: cover;"
+        />
+        <div class="min-w-0">
+          <div class="small fw-bold text-truncate"><%= conversation.listing.title %></div>
+          <% if (conversation.listing.price != null) { %>
+            <div class="x-small text-muted tabular-nums">&#8377;<%= conversation.listing.price.toLocaleString("en-IN") %> / night</div>
+          <% } %>
+        </div>
+      </a>
+    <% } else { %>
+      <span class="small text-muted"><%= conversation.listingTitle %> (listing removed)</span>
+    <% } %>
+  </div>
+
+  <!-- Thread Card -->
+  <div class="soft-card">
+    <div class="booking-thread-list" id="inquiryThreadList" style="max-height: 460px;">
+      <% if (!conversation.messages || !conversation.messages.length) { %>
+        <p class="text-muted small mb-0 text-center py-4" data-empty-inquiry>No messages yet. Start the conversation below.</p>
+      <% } else { %>
+        <% for (const msg of conversation.messages) { %>
+          <% const isMine = msg.senderRole === myRole; %>
+          <div class="booking-msg-bubble <%= isMine ? 'booking-msg-mine align-self-end' : 'booking-msg-theirs align-self-start' %>" style="max-width: 82%;">
+            <div class="x-small text-muted mb-1 d-flex justify-content-between gap-3">
+              <strong class="text-body"><%= isMine ? "You" : (msg.senderName || msg.senderRole) %></strong>
+              <% if (msg.at) { %>
+                <time datetime="<%= new Date(msg.at).toISOString() %>">
+                  <%= new Date(msg.at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" }) %>
+                </time>
+              <% } %>
+            </div>
+            <p class="mb-0" style="white-space: pre-line;"><%= msg.body %></p>
+          </div>
+        <% } %>
+      <% } %>
+    </div>
+
+    <form method="post" action="/messages/<%= conversation._id %>/reply" class="mt-3 pt-3 border-top">
+      <input type="hidden" name="bookingToken" value="<%= bookingToken %>" />
+      <label for="inquiryReply" class="form-label small fw-semibold">Reply</label>
+      <textarea
+        id="inquiryReply"
+        name="message"
+        rows="3"
+        maxlength="1000"
+        class="form-control mb-2"
+        placeholder="Ask about availability, amenities, check-in, or reply to your guest..."
+        required
+      ></textarea>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="x-small text-muted">Keep communication inside Wanderlust for your safety.</span>
+        <button type="submit" class="btn btn-brand-primary">
+          <i class="bi bi-send me-1" aria-hidden="true"></i>Send reply
+        </button>
+      </div>
+    </form>
+  </div>
+</section>

@@ -104,12 +104,19 @@
               <% } %>
             </span>
             <span class="fw-semibold small text-truncate" style="max-width: 120px;"><%= currUser.fullName || currUser.username %></span>
+            <%
+              const nUnread = typeof unreadNotifications !== "undefined" ? Number(unreadNotifications) || 0 : 0;
+              const mUnread = typeof unreadMessages !== "undefined" ? Number(unreadMessages) || 0 : 0;
+              const totalUnread = nUnread + mUnread;
+            %>
             <span
               class="notif-dot-badge"
-              data-notif-badge="dot"
-              aria-label="<%= (typeof unreadNotifications !== 'undefined' ? unreadNotifications : 0) %> unread notifications"
-              <%= (typeof unreadNotifications !== "undefined" && unreadNotifications > 0) ? "" : "hidden" %>
-            ><%= (typeof unreadNotifications !== "undefined" && unreadNotifications > 99) ? "99+" : (typeof unreadNotifications !== "undefined" ? unreadNotifications : 0) %></span>
+              data-notif-badge="total"
+              data-notif-count="<%= nUnread %>"
+              data-msg-count-total="<%= mUnread %>"
+              aria-label="<%= totalUnread %> unread updates"
+              <%= totalUnread > 0 ? "" : "hidden" %>
+            ><%= totalUnread > 99 ? "99+" : totalUnread %></span>
           </a>
           <ul class="dropdown-menu dropdown-menu-end user-dropdown-card">
             <li>
@@ -130,13 +137,23 @@
               </a>
             </li>
             <li>
+              <a class="dropdown-item d-flex align-items-center justify-content-between" href="/messages">
+                <span><i class="bi bi-chat-dots" aria-hidden="true"></i> Messages</span>
+                <span
+                  class="badge rounded-pill bg-danger ms-2 tabular-nums"
+                  data-msg-badge="menu"
+                  <%= mUnread > 0 ? "" : "hidden" %>
+                ><%= mUnread > 99 ? "99+" : mUnread %></span>
+              </a>
+            </li>
+            <li>
               <a class="dropdown-item d-flex align-items-center justify-content-between" href="/booking-notifications">
                 <span><i class="bi bi-bell" aria-hidden="true"></i> Notifications</span>
                 <span
                   class="badge rounded-pill bg-danger ms-2 tabular-nums"
                   data-notif-badge="menu"
-                  <%= (typeof unreadNotifications !== "undefined" && unreadNotifications > 0) ? "" : "hidden" %>
-                ><%= (typeof unreadNotifications !== "undefined" && unreadNotifications > 99) ? "99+" : (typeof unreadNotifications !== "undefined" ? unreadNotifications : 0) %></span>
+                  <%= nUnread > 0 ? "" : "hidden" %>
+                ><%= nUnread > 99 ? "99+" : nUnread %></span>
               </a>
             </li>
             <li>

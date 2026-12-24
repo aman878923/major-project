@@ -29,14 +29,17 @@ const listingsRouter = require("./routes/listings.js");
 const reviewsRouter = require("./routes/review.js");
 const userRouter = require("./routes/user.js");
 const bookingRouter = require("./routes/booking");
+const messageRouter = require("./routes/message");
 const http = require("node:http");
 const { randomUUID } = require("node:crypto");
 const { thumbnailUrl } = require("./utils/listingPhotos.js");
 const { initSocket } = require("./utils/socket.js");
 
 const Booking = require("./models/booking.js");
+const Conversation = require("./models/conversation.js");
 const { RESPONSE_WINDOW } = require("./utils/bookingDates.js");
 const { countUnreadNotifications } = require("./utils/bookingNotifications.js");
+const { countUnreadMessages } = require("./utils/conversations.js");
 const mongoose = require("mongoose");
 const session = require("express-session");
 const MongoStore = require("connect-mongo");
@@ -64,7 +67,7 @@ async function main() {
     maxPoolSize: 10,
     serverSelectionTimeoutMS: 5000,
   });
-  await Booking.init();
+  await Promise.all([Booking.init(), Conversation.init()]);
   await expireStaleBookings().catch(() => {});
   setInterval(() => {
     expireStaleBookings().catch((err) => console.warn("Booking expiry sweep failed:", err.message));
@@ -215,6 +218,7 @@ app.use(async (req, res, next) => {
   res.locals.currUser = req.user;
   res.locals.thumbUrl = thumbnailUrl;
   res.locals.unreadNotifications = 0;
+  res.locals.unreadMessages = 0;
   if (req.user) {
     req.session.bookingToken ||= randomUUID();
     res.locals.logoutToken = req.session.bookingToken;
@@ -226,9 +230,15 @@ app.use(async (req, res, next) => {
       req.path !== "/booking-notifications";
     if (isHtmlGet) {
       try {
-        res.locals.unreadNotifications = await countUnreadNotifications(req.user);
+        const [notifs, msgs] = await Promise.all([
+          countUnreadNotifications(req.user),
+          req.path.startsWith("/messages/") ? Promise.resolve(0) : countUnreadMessages(req.user._id),
+        ]);
+        res.locals.unreadNotifications = notifs;
+        res.locals.unreadMessages = msgs;
       } catch {
         res.locals.unreadNotifications = 0;
+        res.locals.unreadMessages = 0;
       }
     }
   } else {
@@ -242,6 +252,7 @@ app.get("/", (_req, res) => res.redirect("/listings"));
 app.use("/listings", listingsRouter);
 app.use("/listings/:id/reviews", reviewsRouter);
 app.use("/", bookingRouter);
+app.use("/", messageRouter);
 app.use("/", userRouter);
 
 // 404 & Error-handling middlewares

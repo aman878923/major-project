@@ -1,0 +1,84 @@
+<% layout("/layouts/boilerplate") %>
+<%
+  const dateFmt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
+%>
+
+<section class="container py-4 py-md-5" style="max-width: 920px;">
+  <div class="page-header-bar">
+    <div>
+      <h1>Messages</h1>
+      <p class="text-muted small mb-0 mt-1">Pre-booking questions and direct conversations with hosts and guests.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="/trips" class="btn btn-sm btn-brand-outline">My Trips</a>
+      <a href="/hosting/bookings" class="btn btn-sm btn-brand-outline">Host Bookings</a>
+    </div>
+  </div>
+
+  <% if (!conversations.length) { %>
+    <div class="empty-state-box">
+      <div class="empty-icon-wrapper">
+        <i class="bi bi-chat-dots" aria-hidden="true"></i>
+      </div>
+      <h2 class="h4 fw-bold mb-2">No messages yet</h2>
+      <p class="text-muted mb-4">Have a question before booking? Use <strong>Contact host</strong> on any listing to start a conversation.</p>
+      <a class="btn btn-brand-primary" href="/listings">
+        <i class="bi bi-compass" aria-hidden="true"></i> Explore stays
+      </a>
+    </div>
+  <% } else { %>
+    <div class="d-flex flex-column gap-3">
+      <% for (const conv of conversations) { %>
+        <%
+          const other = conv.counterparty;
+          const otherName = other ? (other.fullName || other.username) : "Unavailable user";
+          const thumb = conv.listing?.image?.url || "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400&auto=format&fit=crop";
+        %>
+        <a href="/messages/<%= conv._id %>" class="text-decoration-none text-reset">
+          <article class="soft-card d-flex flex-wrap align-items-center justify-content-between gap-3 <%= conv.isUnread ? 'notif-card-unread' : '' %>">
+            <div class="d-flex align-items-center gap-3 min-w-0 flex-grow-1">
+              <span class="user-avatar" style="width: 48px; height: 48px; font-size: 1.1rem;" aria-hidden="true">
+                <% if (other?.avatar?.url) { %>
+                  <img src="<%= other.avatar.url %>" alt="" />
+                <% } else { %>
+                  <%= otherName.charAt(0).toUpperCase() %>
+                <% } %>
+              </span>
+              <div class="min-w-0 flex-grow-1">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <h2 class="h6 fw-bold mb-0 text-truncate"><%= otherName %></h2>
+                  <span class="status-pill status-pill-<%= conv.role === 'host' ? 'published' : 'draft' %>">
+                    <%= conv.role === "host" ? "Guest inquiry" : "Host" %>
+                  </span>
+                  <% if (conv.isUnread) { %>
+                    <span class="badge rounded-pill bg-danger fw-semibold">Unread</span>
+                  <% } %>
+                </div>
+                <p class="small fw-semibold text-brand mb-1 text-truncate">
+                  <i class="bi bi-house-door me-1" aria-hidden="true"></i><%= conv.listing?.title || conv.listingTitle %>
+                </p>
+                <p class="small text-muted mb-0 text-truncate"><%= conv.lastMessagePreview || "Open conversation" %></p>
+              </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-3 ms-auto">
+              <% if (conv.lastMessageAt) { %>
+                <time class="x-small text-muted text-nowrap" datetime="<%= new Date(conv.lastMessageAt).toISOString() %>">
+                  <%= dateFmt.format(new Date(conv.lastMessageAt)) %>
+                </time>
+              <% } %>
+              <img
+                src="<%= thumbUrl(thumb, 200) %>"
+                alt=""
+                class="rounded-3 d-none d-sm-block"
+                style="width: 56px; height: 42px; object-fit: cover;"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+          </article>
+        </a>
+      <% } %>
+    </div>
+  <% } %>
+</section>

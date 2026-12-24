@@ -614,7 +614,15 @@ const usersController = {
       }
     );
 
-    // 4. Delete owned listings and the user account
+    // 4. Delete inquiry conversations, owned listings, and the user account
+    const Conversation = require("../models/conversation.js");
+    await Conversation.deleteMany({
+      $or: [
+        { host: userId },
+        { guest: userId },
+        ...(ownedListingIds.length ? [{ listing: { $in: ownedListingIds } }] : []),
+      ],
+    });
     if (ownedListingIds.length) {
       await Listing.deleteMany({ _id: { $in: ownedListingIds } });
     }
