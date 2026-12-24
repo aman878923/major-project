@@ -90,7 +90,7 @@
         <% } else { %>
         <li class="nav-item dropdown ms-lg-1 mt-2 mt-lg-0">
           <a
-            class="user-profile-btn dropdown-toggle"
+            class="user-profile-btn dropdown-toggle position-relative"
             href="#"
             role="button"
             data-bs-toggle="dropdown"
@@ -104,6 +104,11 @@
               <% } %>
             </span>
             <span class="fw-semibold small text-truncate" style="max-width: 120px;"><%= currUser.fullName || currUser.username %></span>
+            <% if (typeof unreadNotifications !== "undefined" && unreadNotifications > 0) { %>
+              <span class="notif-dot-badge" aria-label="<%= unreadNotifications %> unread notifications">
+                <%= unreadNotifications > 99 ? "99+" : unreadNotifications %>
+              </span>
+            <% } %>
           </a>
           <ul class="dropdown-menu dropdown-menu-end user-dropdown-card">
             <li>
@@ -124,8 +129,16 @@
               </a>
             </li>
             <li>
-              <a class="dropdown-item" href="/booking-notifications">
-                <i class="bi bi-bell" aria-hidden="true"></i> Notifications
+              <a class="dropdown-item d-flex align-items-center justify-content-between" href="/booking-notifications">
+                <span><i class="bi bi-bell" aria-hidden="true"></i> Notifications</span>
+                <% if (typeof unreadNotifications !== "undefined" && unreadNotifications > 0) { %>
+                  <span class="badge rounded-pill bg-danger ms-2 tabular-nums"><%= unreadNotifications > 99 ? "99+" : unreadNotifications %></span>
+                <% } %>
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="/users/<%= encodeURIComponent(currUser.username) %>">
+                <i class="bi bi-person" aria-hidden="true"></i> Public Profile
               </a>
             </li>
             <li>

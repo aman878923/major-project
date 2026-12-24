@@ -1,9 +1,14 @@
 const Booking = require("../models/booking");
-const { responseDeadline } = require("../utils/bookingDates");
+const User = require("../models/user");
+const { collectBookingEvents } = require("../utils/bookingNotifications");
 
 module.exports = async (req, res) => {
   const user = req.user._id;
   const now = new Date();
+  const prevLastRead = req.user.notificationsLastReadAt
+    ? new Date(req.user.notificationsLastReadAt)
+    : new Date(0);
+
   const bookings = await Booking.find({
     $or: [{ host: user }, { guest: user }],
     kind: { $ne: "block" },
@@ -15,19 +20,22 @@ module.exports = async (req, res) => {
 
   const notifications = [];
   for (const booking of bookings) {
-    const role = booking.host.equals(user) ? "host" : "guest";
-    const events = [...(booking.notifications || [])];
-    if (role === "host") {
-      events.push({ audience: "host", message: "A guest requested a stay.", at: booking.createdAt });
-    }
-    const deadline = responseDeadline(booking);
-    if (booking.status === "expired" || (booking.status === "pending" && deadline <= now)) {
-      events.push({ audience: "both", message: "The booking request expired.", at: deadline });
-    }
+    const { role, events } = collectBookingEvents(booking, user, now);
     for (const event of events) {
-      if (event.audience === role || event.audience === "both") notifications.push({ ...event, role, booking });
+      const at = event.at ? new Date(event.at) : now;
+      notifications.push({
+        ...event,
+        at,
+        isUnread: at > prevLastRead,
+        role,
+        booking,
+      });
     }
   }
   notifications.sort((a, b) => b.at - a.at);
+
+  await User.updateOne({ _id: user }, { $set: { notificationsLastReadAt: now } });
+  res.locals.unreadNotifications = 0;
+
   res.render("bookings/notifications.ejs", { notifications });
 };

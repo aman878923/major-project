@@ -1,0 +1,118 @@
+<% layout("/layouts/boilerplate") %>
+<%
+  const displayName = profileUser.fullName || profileUser.username;
+  const memberSince = profileUser.createdAt
+    ? new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(new Date(profileUser.createdAt))
+    : null;
+%>
+
+<section class="container py-4 py-md-5" style="max-width: 1080px;">
+  <a class="back-link" href="/listings"><i class="bi bi-arrow-left" aria-hidden="true"></i> Explore stays</a>
+
+  <!-- Profile Header Card -->
+  <div class="soft-card mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-4">
+      <div class="d-flex align-items-center gap-3">
+        <span class="user-avatar" style="width: 72px; height: 72px; font-size: 1.65rem;" aria-hidden="true">
+          <% if (profileUser.avatar && profileUser.avatar.url) { %>
+            <img src="<%= profileUser.avatar.url %>" alt="<%= displayName %>" />
+          <% } else { %>
+            <%= displayName.charAt(0).toUpperCase() %>
+          <% } %>
+        </span>
+        <div>
+          <h1 class="h3 fw-bold mb-0"><%= displayName %></h1>
+          <p class="text-muted small mb-0">
+            @<%= profileUser.username %>
+            <% if (memberSince) { %>
+              &middot; Joined <%= memberSince %>
+            <% } %>
+          </p>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap gap-3 tabular-nums">
+        <div class="px-3 py-2 rounded-3 border text-center" style="background: var(--surface-muted); min-width: 88px;">
+          <div class="fw-bold fs-5 text-brand"><%= stats.listingCount %></div>
+          <div class="x-small text-muted text-uppercase fw-bold"><%= stats.listingCount === 1 ? "Listing" : "Listings" %></div>
+        </div>
+        <div class="px-3 py-2 rounded-3 border text-center" style="background: var(--surface-muted); min-width: 88px;">
+          <div class="fw-bold fs-5 text-brand">
+            <% if (stats.reviewsReceived > 0) { %>
+              <i class="bi bi-star-fill text-star fs-6 me-1" aria-hidden="true"></i><%= stats.avgHostRating.toFixed(1) %>
+            <% } else { %>
+              &mdash;
+            <% } %>
+          </div>
+          <div class="x-small text-muted text-uppercase fw-bold">Host Rating</div>
+        </div>
+        <div class="px-3 py-2 rounded-3 border text-center" style="background: var(--surface-muted); min-width: 88px;">
+          <div class="fw-bold fs-5 text-brand"><%= stats.reviewsReceived + stats.authoredReviewCount %></div>
+          <div class="x-small text-muted text-uppercase fw-bold">Reviews</div>
+        </div>
+      </div>
+    </div>
+
+    <% if (profileUser.bio) { %>
+      <div class="mt-4 pt-3 border-top">
+        <h2 class="h6 fw-bold mb-2">About <%= displayName %></h2>
+        <p class="text-muted mb-0" style="white-space: pre-line; line-height: 1.65;"><%= profileUser.bio %></p>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- Host's Published Listings -->
+  <div>
+    <h2 class="h4 fw-bold mb-3">
+      <%= stats.listingCount > 0 ? `Stays hosted by ${displayName}` : "Hosted stays" %>
+    </h2>
+    <% if (!listings.length) { %>
+      <div class="soft-card text-center py-4 text-muted">
+        <i class="bi bi-houses fs-3 d-block mb-2 opacity-50" aria-hidden="true"></i>
+        <p class="mb-0"><%= displayName %> doesn&rsquo;t have any active listings right now.</p>
+      </div>
+    <% } else { %>
+      <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+        <% for (const listing of listings) { %>
+          <div class="col">
+            <a href="/listings/<%= listing._id %>" class="card-listing-link">
+              <article class="property-card">
+                <div class="property-img-wrapper">
+                  <img
+                    src="<%= thumbUrl(listing.image && listing.image.url ? listing.image.url : 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6', 600) %>"
+                    alt="<%= listing.title %>"
+                    class="property-img"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div class="property-badge">
+                    <% if (listing.avgRating) { %>
+                      <i class="bi bi-star-fill text-star" aria-hidden="true"></i>
+                      <span class="tabular-nums"><%= listing.avgRating.toFixed(2) %> (<%= listing.reviewCount %>)</span>
+                    <% } else { %>
+                      <i class="bi bi-stars text-brand" aria-hidden="true"></i>
+                      <span>New</span>
+                    <% } %>
+                  </div>
+                </div>
+                <div class="property-info">
+                  <h3 class="property-title text-truncate" title="<%= listing.title %>"><%= listing.title %></h3>
+                  <p class="property-location text-truncate mb-1">
+                    <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                    <%= [listing.location, listing.country].filter(Boolean).join(", ") %>
+                  </p>
+                  <% if (listing.price != null) { %>
+                    <p class="property-price tabular-nums mb-0">
+                      <strong>&#8377;<%= listing.price.toLocaleString("en-IN") %></strong>
+                      <span class="text-muted fw-normal"> / night</span>
+                    </p>
+                  <% } %>
+                </div>
+              </article>
+            </a>
+          </div>
+        <% } %>
+      </div>
+    <% } %>
+  </div>
+</section>

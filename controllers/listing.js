@@ -349,10 +349,10 @@ const listingsController = {
         path: "reviews",
         populate: {
           path: "author",
-          select: "username",
+          select: "username fullName avatar",
         },
       })
-      .populate("owner", "username email");
+      .populate("owner", "username fullName avatar bio createdAt");
 
     if (!listing || ((listing.status === "draft" || listing.status === "paused") && !req.listingPreview)) {
       req.flash("error", "Listing does not exist");

@@ -624,6 +624,55 @@ const usersController = {
       return req.session.save(() => res.redirect("/listings"));
     });
   },
+  // Render public host & guest profile page (never exposes private contact or auth fields)
+  publicProfile: async (req, res) => {
+    const username = typeof req.params.username === "string" ? req.params.username.trim() : "";
+    const user = await User.findOne({ username })
+      .select("username fullName bio avatar createdAt")
+      .lean();
+
+    if (!user) {
+      const ExpressError = require("../utils/ExpressError.js");
+      throw new ExpressError(404, "User profile not found");
+    }
+
+    const [listings, authoredReviewCount] = await Promise.all([
+      Listing.find({ owner: user._id, status: { $nin: ["draft", "paused"] } })
+        .select("title image location country price cleaningFee reviews")
+        .populate({ path: "reviews", select: "rating" })
+        .sort({ _id: -1 })
+        .lean(),
+      Review.countDocuments({ author: user._id }),
+    ]);
+
+    let totalReviewsReceived = 0;
+    let ratingSum = 0;
+    const enrichedListings = listings.map((listing) => {
+      const reviews = listing.reviews || [];
+      const count = reviews.length;
+      const sum = reviews.reduce((acc, r) => acc + (Number(r.rating) || 0), 0);
+      totalReviewsReceived += count;
+      ratingSum += sum;
+      return {
+        ...listing,
+        reviewCount: count,
+        avgRating: count ? sum / count : 0,
+      };
+    });
+
+    const avgHostRating = totalReviewsReceived ? ratingSum / totalReviewsReceived : 0;
+
+    res.render("users/profile.ejs", {
+      profileUser: user,
+      listings: enrichedListings,
+      stats: {
+        listingCount: enrichedListings.length,
+        reviewsReceived: totalReviewsReceived,
+        avgHostRating,
+        authoredReviewCount,
+      },
+    });
+  },
 };
 
 module.exports = usersController;

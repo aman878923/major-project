@@ -47,7 +47,7 @@ module.exports.show = (hosting) => async (req, res) => {
   const bookings = await Booking.find({ [role]: req.user._id, kind: { $ne: "block" } })
     .sort({ checkIn: 1, createdAt: -1 })
     .populate("listing", hosting ? "title" : "title +privateAddress")
-    .populate(hosting ? "guest" : "host", "username")
+    .populate(hosting ? "guest" : "host", "username fullName avatar")
     .lean();
 
   const listings = new Map();
@@ -138,6 +138,15 @@ module.exports.create = async (req, res) => {
   const notifications = isInstant
     ? [{ audience: "both", message: "Instant booking confirmed.", at: now }]
     : [];
+  const initialMessages = cleanMessage
+    ? [{
+      sender: req.user._id,
+      senderRole: "guest",
+      senderName: req.user.fullName || req.user.username,
+      body: cleanMessage,
+      at: now,
+    }]
+    : [];
 
   try {
     const booking = await Booking.create({
@@ -155,6 +164,7 @@ module.exports.create = async (req, res) => {
       guestMessage: cleanMessage || undefined,
       arrivalWindow: cleanArrival || undefined,
       cancellationPolicy: listing.cancellationPolicy || "flexible",
+      messages: initialMessages,
       notifications,
       bookedNights,
       status: isInstant ? "confirmed" : "pending",
@@ -269,6 +279,70 @@ module.exports.transition = (action) => async (req, res) => {
     ? `Booking cancelled (${refundInfo.refundPercentage}% refund: ₹${refundInfo.refundAmount.toLocaleString("en-IN")}).`
     : `Booking ${to}.`;
   return flashBack(req, res, path, "success", flashMsg);
+};
+
+module.exports.addMessage = async (req, res) => {
+  const { bookingId } = req.params;
+  if (!mongoose.isObjectIdOrHexString(bookingId)) throw new ExpressError(404, "Booking not found");
+
+  const rawBody = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+  const booking = await Booking.findOne({
+    _id: bookingId,
+    kind: { $ne: "block" },
+    $or: [{ host: req.user._id }, { guest: req.user._id }],
+  }).select("listingTitle host guest status messages");
+  if (!booking) throw new ExpressError(404, "Booking not found");
+
+  const role = booking.host.equals(req.user._id) ? "host" : "guest";
+  const path = `${role === "host" ? "/hosting/bookings" : "/trips"}#booking-${booking._id}`;
+
+  if (!["pending", "confirmed"].includes(booking.status)) {
+    return flashBack(req, res, path, "error", "Messaging is closed for this booking.");
+  }
+  if (!rawBody || rawBody.length > 1000) {
+    return flashBack(req, res, path, "error", "Enter a message between 1 and 1,000 characters.");
+  }
+  if ((booking.messages?.length || 0) >= 200) {
+    return flashBack(req, res, path, "error", "This conversation has reached the 200-message limit.");
+  }
+
+  const now = new Date();
+  const senderName = req.user.fullName || req.user.username;
+  const recipientRole = role === "host" ? "guest" : "host";
+  const recipientId = role === "host" ? booking.guest : booking.host;
+  const recipientPath = `${role === "host" ? "/trips" : "/hosting/bookings"}#booking-${booking._id}`;
+  const preview = rawBody.length > 160 ? `${rawBody.slice(0, 157)}...` : rawBody;
+
+  await Booking.updateOne(
+    { _id: booking._id },
+    {
+      $push: {
+        messages: {
+          sender: req.user._id,
+          senderRole: role,
+          senderName,
+          body: rawBody,
+          at: now,
+        },
+        notifications: {
+          audience: recipientRole,
+          message: `${senderName} sent a message about your stay.`,
+          at: now,
+        },
+      },
+    }
+  );
+
+  const baseUrl = `${req.protocol}://${req.get("host")}`;
+  notifyUserByEmail(recipientId, {
+    subject: `New message: ${booking.listingTitle}`,
+    heading: `Message from ${senderName}`,
+    bodyText: `"${preview}"\n\nStay: ${booking.listingTitle}`,
+    actionUrl: `${baseUrl}${recipientPath}`,
+    actionLabel: "Reply to message",
+  });
+
+  return flashBack(req, res, path, "success", "Message sent.");
 };
 
 module.exports.today = dateKey;

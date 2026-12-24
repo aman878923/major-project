@@ -2094,6 +2094,53 @@ a:hover {
   color: var(--info-text);
 }
 
+.notif-dot-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #dc3545;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.notif-card-unread {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 1px var(--primary-light);
+}
+
+.booking-thread-box {
+  background: var(--surface-muted);
+}
+
+.booking-thread-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.booking-msg-bubble {
+  padding: 0.5rem 0.65rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--surface-card);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.booking-msg-mine {
+  background: var(--primary-light);
+  border-color: transparent;
+}
+
 /* Error Card */
 .error-glass-card {
   background: var(--surface-card);

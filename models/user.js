@@ -40,6 +40,10 @@ const userSchema = new Schema({
     type: Number,
     default: 1,
   },
+  notificationsLastReadAt: {
+    type: Date,
+    default: null,
+  },
   resetPasswordToken: {
     type: String,
     select: false,

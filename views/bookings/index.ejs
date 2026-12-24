@@ -95,7 +95,14 @@
                 <%= booking.guests %> <%= booking.guests === 1 ? "guest" : "guests" %>
                 <span class="mx-1" aria-hidden="true">&middot;</span>
                 <%= hosting ? "Requested by" : "Hosted by" %>
-                <strong class="text-body"><%= (hosting ? booking.guest : booking.host)?.username || "Unavailable" %></strong>
+                <% const counterparty = hosting ? booking.guest : booking.host; %>
+                <% if (counterparty?.username) { %>
+                  <a href="/users/<%= encodeURIComponent(counterparty.username) %>" class="fw-bold text-body text-decoration-underline-hover">
+                    <%= counterparty.fullName || counterparty.username %>
+                  </a>
+                <% } else { %>
+                  <strong class="text-body">Unavailable</strong>
+                <% } %>
               </p>
 
               <p class="fw-bold fs-6 mb-0 tabular-nums text-brand"><%= money.format(booking.total) %> <span class="small fw-normal text-muted">total</span></p>
@@ -104,9 +111,6 @@
               <% } %>
               <% if (booking.arrivalWindow) { %>
                 <p class="small text-muted mt-2 mb-0"><i class="bi bi-clock me-1" aria-hidden="true"></i>Arrival: <strong class="text-body"><%= booking.arrivalWindow %></strong></p>
-              <% } %>
-              <% if (booking.guestMessage) { %>
-                <p class="small text-muted mt-2 mb-0 fst-italic">&ldquo;<%= booking.guestMessage %>&rdquo;</p>
               <% } %>
               <% if (booking.status === "cancelled" && booking.refundAmount != null) { %>
                 <p class="small text-muted mt-2 mb-0">Refund: <strong class="text-body tabular-nums"><%= money.format(booking.refundAmount) %></strong> (<%= booking.refundPercentage ?? 0 %>%)</p>
@@ -122,6 +126,63 @@
                       <dd class="col-5 text-end mb-1"><%= money.format(amount) %></dd>
                     <% } %>
                   </dl>
+                </details>
+              <% } %>
+
+              <%
+                const thread = (booking.messages && booking.messages.length)
+                  ? booking.messages
+                  : (booking.guestMessage ? [{
+                      senderRole: "guest",
+                      senderName: (hosting ? booking.guest : booking.host)?.username || "Guest",
+                      body: booking.guestMessage,
+                      at: booking.createdAt,
+                    }] : []);
+                const canMessage = ["pending", "confirmed"].includes(booking.status);
+                const myRole = hosting ? "host" : "guest";
+              %>
+              <% if (thread.length || canMessage) { %>
+                <details class="small mt-2 rounded-3 p-2 border booking-thread-box">
+                  <summary class="fw-semibold px-1 d-flex align-items-center justify-content-between" style="cursor: pointer;">
+                    <span><i class="bi bi-chat-dots me-1 text-brand" aria-hidden="true"></i>Messages</span>
+                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis tabular-nums"><%= thread.length %></span>
+                  </summary>
+                  <div class="booking-thread-list mt-2">
+                    <% if (!thread.length) { %>
+                      <p class="text-muted x-small mb-2 px-1">No messages yet. Say hello or share arrival details.</p>
+                    <% } else { %>
+                      <% for (const msg of thread) { %>
+                        <% const isMine = msg.senderRole === myRole; %>
+                        <div class="booking-msg-bubble <%= isMine ? 'booking-msg-mine' : 'booking-msg-theirs' %>">
+                          <div class="x-small text-muted mb-1 d-flex justify-content-between gap-2">
+                            <strong class="text-body"><%= isMine ? "You" : (msg.senderName || msg.senderRole) %></strong>
+                            <% if (msg.at) { %>
+                              <time datetime="<%= new Date(msg.at).toISOString() %>"><%= new Date(msg.at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" }) %></time>
+                            <% } %>
+                          </div>
+                          <p class="mb-0" style="white-space: pre-line;"><%= msg.body %></p>
+                        </div>
+                      <% } %>
+                    <% } %>
+                  </div>
+                  <% if (canMessage) { %>
+                    <form method="post" action="/bookings/<%= booking._id %>/messages" class="mt-2 pt-2 border-top d-flex flex-column gap-2">
+                      <input type="hidden" name="bookingToken" value="<%= bookingToken %>" />
+                      <label for="msg-<%= booking._id %>" class="visually-hidden">Send a message</label>
+                      <textarea
+                        id="msg-<%= booking._id %>"
+                        name="message"
+                        rows="2"
+                        maxlength="1000"
+                        class="form-control form-control-sm"
+                        placeholder="Write a message..."
+                        required
+                      ></textarea>
+                      <button type="submit" class="btn btn-sm btn-brand-primary align-self-end">
+                        <i class="bi bi-send me-1" aria-hidden="true"></i>Send
+                      </button>
+                    </form>
+                  <% } %>
                 </details>
               <% } %>
 

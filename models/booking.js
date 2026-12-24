@@ -8,6 +8,14 @@ const notificationSchema = new Schema({
   at: { type: Date, default: Date.now },
 }, { _id: false });
 
+const messageSchema = new Schema({
+  sender: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  senderRole: { type: String, enum: ["host", "guest"], required: true },
+  senderName: { type: String, required: true },
+  body: { type: String, trim: true, maxlength: 1000, required: true },
+  at: { type: Date, default: Date.now },
+});
+
 const bookingSchema = new Schema({
   listing: { type: Schema.Types.ObjectId, ref: "Listing", required: true },
   listingTitle: { type: String, required: true },
@@ -27,6 +35,7 @@ const bookingSchema = new Schema({
   cancellationPolicy: { type: String, enum: ["flexible", "moderate", "strict"], default: "flexible" },
   refundAmount: Number,
   refundPercentage: Number,
+  messages: [messageSchema],
   notifications: [notificationSchema],
   bookedNights: { type: [String], required: true },
   status: {
@@ -48,5 +57,7 @@ bookingSchema.index({ listing: 1, guest: 1, checkIn: 1, checkOut: 1 }, {
 });
 bookingSchema.index({ host: 1, checkIn: 1 });
 bookingSchema.index({ guest: 1, checkIn: 1 });
+bookingSchema.index({ host: 1, updatedAt: -1 });
+bookingSchema.index({ guest: 1, updatedAt: -1 });
 
 module.exports = mongoose.model("Booking", bookingSchema);

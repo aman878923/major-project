@@ -5,8 +5,20 @@ const notifications = require("../controllers/bookingNotifications");
 const { isLoggedin } = require("../middleware");
 const WrapAsync = require("../utils/WrapAsync");
 const ExpressError = require("../utils/ExpressError");
+const { rateLimit } = require("express-rate-limit");
 
 const router = express.Router();
+const messageLimiter = rateLimit({
+  windowMs: 60_000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).render("error.ejs", {
+      err: { statusCode: 429, message: "Too many messages sent. Please wait a minute and try again." },
+    });
+  },
+});
 
 function verifyToken(req, res, next) {
   if (!req.session.bookingToken || req.body?.bookingToken !== req.session.bookingToken) {
@@ -26,6 +38,7 @@ router.get("/listings/:id/bookings", isLoggedin, (req, res) => {
   res.redirect(`/listings/${encodeURIComponent(req.params.id)}#bookingCard`);
 });
 router.post("/listings/:id/bookings", isLoggedin, verifyToken, WrapAsync(booking.create));
+router.post("/bookings/:bookingId/messages", isLoggedin, messageLimiter, verifyToken, WrapAsync(booking.addMessage));
 
 router.post("/hosting/bookings/:bookingId/accept", isLoggedin, verifyToken, WrapAsync(booking.transition("accept")));
 router.post("/hosting/bookings/:bookingId/decline", isLoggedin, verifyToken, WrapAsync(booking.transition("decline")));

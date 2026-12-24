@@ -109,4 +109,7 @@ router.post(
   WrapAsync(usersController.deleteAccount)
 );
 
+// Public host & guest profile
+router.get("/users/:username", WrapAsync(usersController.publicProfile));
+
 module.exports = router;

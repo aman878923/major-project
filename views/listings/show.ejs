@@ -45,10 +45,17 @@
         <h1 class="listing-title-heading mb-0"><%= listing.title || "Untitled listing" %></h1>
         <div class="header-meta flex-wrap align-items-center justify-content-between gap-2">
           <div class="d-flex align-items-center gap-2 flex-wrap">
-            <span class="owner-badge">
-              <i class="bi bi-person-circle text-brand" aria-hidden="true"></i>
-              Hosted by <%= owner ? owner.username : "Host" %>
-            </span>
+            <% if (owner && owner.username) { %>
+              <a href="/users/<%= encodeURIComponent(owner.username) %>" class="owner-badge text-decoration-none">
+                <i class="bi bi-person-circle text-brand" aria-hidden="true"></i>
+                Hosted by <%= owner.fullName || owner.username %>
+              </a>
+            <% } else { %>
+              <span class="owner-badge">
+                <i class="bi bi-person-circle text-brand" aria-hidden="true"></i>
+                Hosted by Host
+              </span>
+            <% } %>
             <span class="location-badge">
               <i class="bi bi-geo-alt-fill text-brand" aria-hidden="true"></i>
               <%= listing.location %>, <%= listing.country %>
@@ -344,11 +351,21 @@
                   <div class="review-card">
                     <div class="review-header">
                       <div class="reviewer-info">
-                        <span class="reviewer-avatar" aria-hidden="true">
-                          <%= (review.author?.username || "G").charAt(0).toUpperCase() %>
+                        <span class="reviewer-avatar overflow-hidden" aria-hidden="true">
+                          <% if (review.author?.avatar?.url) { %>
+                            <img src="<%= review.author.avatar.url %>" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" />
+                          <% } else { %>
+                            <%= (review.author?.username || "G").charAt(0).toUpperCase() %>
+                          <% } %>
                         </span>
                         <div>
-                          <span class="reviewer-name fw-bold d-block"><%= review.author ? review.author.username : "Guest" %></span>
+                          <% if (review.author?.username) { %>
+                            <a href="/users/<%= encodeURIComponent(review.author.username) %>" class="reviewer-name fw-bold d-block text-reset text-decoration-none">
+                              <%= review.author.fullName || review.author.username %>
+                            </a>
+                          <% } else { %>
+                            <span class="reviewer-name fw-bold d-block">Guest</span>
+                          <% } %>
                           <span class="review-date text-muted small">
                             <%= review.createdAt ? review.createdAt.toLocaleString("en-US", { dateStyle: "medium" }) : "Recently" %>
                           </span>

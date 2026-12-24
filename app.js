@@ -34,6 +34,7 @@ const { thumbnailUrl } = require("./utils/listingPhotos.js");
 
 const Booking = require("./models/booking.js");
 const { RESPONSE_WINDOW } = require("./utils/bookingDates.js");
+const { countUnreadNotifications } = require("./utils/bookingNotifications.js");
 const mongoose = require("mongoose");
 const session = require("express-session");
 const MongoStore = require("connect-mongo");
@@ -205,14 +206,28 @@ app.use(
 );
 
 // Global view locals middleware
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   res.locals.success = req.flash("success");
   res.locals.error = req.flash("error");
   res.locals.currUser = req.user;
   res.locals.thumbUrl = thumbnailUrl;
+  res.locals.unreadNotifications = 0;
   if (req.user) {
     req.session.bookingToken ||= randomUUID();
     res.locals.logoutToken = req.session.bookingToken;
+    const isHtmlGet =
+      req.method === "GET" &&
+      !req.path.startsWith("/listings/price-estimate") &&
+      !req.path.startsWith("/listings/places") &&
+      !req.path.startsWith("/account/export") &&
+      req.path !== "/booking-notifications";
+    if (isHtmlGet) {
+      try {
+        res.locals.unreadNotifications = await countUnreadNotifications(req.user);
+      } catch {
+        res.locals.unreadNotifications = 0;
+      }
+    }
   } else {
     res.locals.logoutToken = null;
   }

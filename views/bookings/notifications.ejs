@@ -23,14 +23,19 @@
     </div>
   <% } else { %>
     <div class="d-flex flex-column gap-3">
-      <% for (const { message, at, role, booking } of notifications) { %>
-        <article class="soft-card d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <% for (const { message, at, role, booking, isUnread } of notifications) { %>
+        <article class="soft-card d-flex flex-wrap align-items-center justify-content-between gap-3 <%= isUnread ? 'notif-card-unread' : '' %>">
           <div class="d-flex align-items-start gap-3">
             <span class="notif-icon-box <%= role === 'host' ? 'notif-icon-host' : 'notif-icon-guest' %>" aria-hidden="true">
               <i class="bi <%= role === 'host' ? 'bi-house-check' : 'bi-suitcase' %>"></i>
             </span>
             <div>
-              <p class="fw-bold mb-1"><%= message %></p>
+              <p class="fw-bold mb-1 d-flex flex-wrap align-items-center gap-2">
+                <span><%= message %></span>
+                <% if (isUnread) { %>
+                  <span class="badge rounded-pill bg-success-subtle text-success-emphasis fw-semibold">New</span>
+                <% } %>
+              </p>
               <p class="small text-muted mb-1">
                 <strong class="text-body"><%= booking.listingTitle %></strong>
                 &middot;
