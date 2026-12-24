@@ -145,11 +145,11 @@
                 <details class="small mt-2 rounded-3 p-2 border booking-thread-box">
                   <summary class="fw-semibold px-1 d-flex align-items-center justify-content-between" style="cursor: pointer;">
                     <span><i class="bi bi-chat-dots me-1 text-brand" aria-hidden="true"></i>Messages</span>
-                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis tabular-nums"><%= thread.length %></span>
+                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis tabular-nums" data-msg-count><%= thread.length %></span>
                   </summary>
                   <div class="booking-thread-list mt-2">
                     <% if (!thread.length) { %>
-                      <p class="text-muted x-small mb-2 px-1">No messages yet. Say hello or share arrival details.</p>
+                      <p class="text-muted x-small mb-2 px-1" data-empty-thread>No messages yet. Say hello or share arrival details.</p>
                     <% } else { %>
                       <% for (const msg of thread) { %>
                         <% const isMine = msg.senderRole === myRole; %>

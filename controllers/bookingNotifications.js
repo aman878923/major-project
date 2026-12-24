@@ -1,6 +1,7 @@
 const Booking = require("../models/booking");
 const User = require("../models/user");
 const { collectBookingEvents } = require("../utils/bookingNotifications");
+const { emitToUser } = require("../utils/socket");
 
 module.exports = async (req, res) => {
   const user = req.user._id;
@@ -36,6 +37,7 @@ module.exports = async (req, res) => {
 
   await User.updateOne({ _id: user }, { $set: { notificationsLastReadAt: now } });
   res.locals.unreadNotifications = 0;
+  emitToUser(user, "notifications:updated", { unreadCount: 0, cleared: true });
 
   res.render("bookings/notifications.ejs", { notifications });
 };

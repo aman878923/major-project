@@ -5,12 +5,29 @@ const User = require("../models/user");
 const ExpressError = require("../utils/ExpressError");
 const { quoteStay, calculateRefund } = require("../utils/stayPricing");
 const { sendBookingNotificationEmail } = require("../utils/mailer");
+const { countUnreadNotifications } = require("../utils/bookingNotifications");
+const { emitToUser } = require("../utils/socket");
 
 const { MAX_NIGHTS, RESPONSE_WINDOW, dateKey, stayNights, responseDeadline } = require("../utils/bookingDates");
 
 function flashBack(req, res, path, type, message) {
   req.flash(type, message);
   return res.redirect(303, path);
+}
+
+function pushRealtimeNotification(userId, eventPayload = {}) {
+  if (!userId) return;
+  User.findById(userId)
+    .select("_id notificationsLastReadAt")
+    .lean()
+    .then(async (user) => {
+      if (!user) return;
+      const unreadCount = await countUnreadNotifications(user);
+      emitToUser(userId, "notifications:updated", { unreadCount, ...eventPayload });
+    })
+    .catch((err) => {
+      console.warn("Realtime notification emit failed:", err.message);
+    });
 }
 
 function notifyUserByEmail(userId, payload) {
@@ -148,6 +165,7 @@ module.exports.create = async (req, res) => {
     }]
     : [];
 
+  let createdBookingId = null;
   try {
     const booking = await Booking.create({
       listing: listing._id,
@@ -169,6 +187,7 @@ module.exports.create = async (req, res) => {
       bookedNights,
       status: isInstant ? "confirmed" : "pending",
     });
+    createdBookingId = String(booking._id);
     if (await cancelIfListingRemoved(booking)) {
       return flashBack(req, res, "/trips", "error", "The listing was removed before your request could be made.");
     }
@@ -182,6 +201,20 @@ module.exports.create = async (req, res) => {
 
   const baseUrl = `${req.protocol}://${req.get("host")}`;
   if (isInstant) {
+    pushRealtimeNotification(listing.owner, {
+      bookingId: createdBookingId,
+      listingTitle: listing.title,
+      message: "Instant booking confirmed.",
+      role: "host",
+      at: now.toISOString(),
+    });
+    pushRealtimeNotification(req.user._id, {
+      bookingId: createdBookingId,
+      listingTitle: listing.title,
+      message: "Your instant booking is confirmed.",
+      role: "guest",
+      at: now.toISOString(),
+    });
     notifyUserByEmail(listing.owner, {
       subject: `New instant booking: ${listing.title}`,
       heading: "New instant booking confirmed",
@@ -199,6 +232,13 @@ module.exports.create = async (req, res) => {
     return flashBack(req, res, "/trips", "success", "Instant booking confirmed! Check My Trips for your stay details.");
   }
 
+  pushRealtimeNotification(listing.owner, {
+    bookingId: createdBookingId,
+    listingTitle: listing.title,
+    message: "A guest requested a stay.",
+    role: "host",
+    at: now.toISOString(),
+  });
   notifyUserByEmail(listing.owner, {
     subject: `New booking request: ${listing.title}`,
     heading: "New stay request",
@@ -266,12 +306,27 @@ module.exports.transition = (action) => async (req, res) => {
   const recipientId = role === "host" ? booking.guest : booking.host;
   const recipientPath = role === "host" ? "/trips" : "/hosting/bookings";
   if (action !== "withdraw") {
+    pushRealtimeNotification(recipientId, {
+      bookingId: String(booking._id),
+      listingTitle: booking.listingTitle,
+      message: notificationMessage,
+      role: role === "host" ? "guest" : "host",
+      at: now.toISOString(),
+    });
     notifyUserByEmail(recipientId, {
       subject: `Booking update: ${booking.listingTitle}`,
       heading: `Booking ${to}`,
       bodyText: `${notificationMessage}\nStay: ${booking.listingTitle} (${booking.checkIn} to ${booking.checkOut}).`,
       actionUrl: `${baseUrl}${recipientPath}`,
       actionLabel: role === "host" ? "View My Trips" : "Manage bookings",
+    });
+  } else {
+    pushRealtimeNotification(recipientId, {
+      bookingId: String(booking._id),
+      listingTitle: booking.listingTitle,
+      message: notificationMessage,
+      role: "host",
+      at: now.toISOString(),
     });
   }
 
@@ -332,6 +387,24 @@ module.exports.addMessage = async (req, res) => {
       },
     }
   );
+
+  const messagePayload = {
+    bookingId: String(booking._id),
+    listingTitle: booking.listingTitle,
+    senderRole: role,
+    senderName,
+    body: rawBody,
+    at: now.toISOString(),
+  };
+  emitToUser(recipientId, "booking:message", { ...messagePayload, isSelf: false });
+  emitToUser(req.user._id, "booking:message", { ...messagePayload, isSelf: true });
+  pushRealtimeNotification(recipientId, {
+    bookingId: String(booking._id),
+    listingTitle: booking.listingTitle,
+    message: `${senderName} sent a message about your stay.`,
+    role: recipientRole,
+    at: now.toISOString(),
+  });
 
   const baseUrl = `${req.protocol}://${req.get("host")}`;
   notifyUserByEmail(recipientId, {

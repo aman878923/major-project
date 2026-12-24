@@ -13,6 +13,11 @@
     </div>
   </div>
 
+  <div id="liveNotifBanner" class="soft-card mb-3 d-flex align-items-center justify-content-between gap-2" style="background: var(--primary-light); border-color: var(--primary);" hidden>
+    <span class="small fw-semibold"><i class="bi bi-bell-fill text-brand me-1" aria-hidden="true"></i>New booking updates arrived.</span>
+    <a href="/booking-notifications" class="btn btn-sm btn-brand-primary rounded-pill px-3">Refresh</a>
+  </div>
+
   <% if (!notifications.length) { %>
     <div class="empty-state-box">
       <div class="empty-icon-wrapper">

@@ -7,6 +7,7 @@ const Review = require("../models/review.js");
 const Booking = require("../models/booking.js");
 const { getPhotos, destroyPhotos } = require("../utils/listingPhotos.js");
 const { isMailConfigured, sendPasswordResetEmail, sendSecurityAlertEmail } = require("../utils/mailer.js");
+const { disconnectRevokedSockets } = require("../utils/socket.js");
 const {
   signupSchema,
   forgotPasswordSchema,
@@ -519,6 +520,7 @@ const usersController = {
       user.sessionVersion = (user.sessionVersion || 1) + 1;
       await user.save();
       req.session.sessionVersion = user.sessionVersion;
+      disconnectRevokedSockets(user._id, user.sessionVersion).catch(() => {});
     } catch (err) {
       req.flash("error", err.name === "IncorrectPasswordError" ? "Your current password is incorrect." : err.message);
       return res.redirect("/account");

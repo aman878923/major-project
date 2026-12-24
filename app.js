@@ -29,8 +29,10 @@ const listingsRouter = require("./routes/listings.js");
 const reviewsRouter = require("./routes/review.js");
 const userRouter = require("./routes/user.js");
 const bookingRouter = require("./routes/booking");
+const http = require("node:http");
 const { randomUUID } = require("node:crypto");
 const { thumbnailUrl } = require("./utils/listingPhotos.js");
+const { initSocket } = require("./utils/socket.js");
 
 const Booking = require("./models/booking.js");
 const { RESPONSE_WINDOW } = require("./utils/bookingDates.js");
@@ -105,7 +107,7 @@ app.use(
   helmet.contentSecurityPolicy({
     directives: {
       defaultSrc: [],
-      connectSrc: ["'self'"],
+      connectSrc: ["'self'", "ws:", "wss:"],
       scriptSrc: ["'unsafe-inline'", "'self'", ...scriptSrcUrls],
       styleSrc: ["'self'", "'unsafe-inline'", ...styleSrcUrls],
       workerSrc: ["'self'", "blob:"],
@@ -163,7 +165,8 @@ const cookieOptions = {
 };
 
 // Session & Flash middleware
-app.use(session(cookieOptions));
+const sessionMiddleware = session(cookieOptions);
+app.use(sessionMiddleware);
 app.use(flash());
 
 // Passport configuration
@@ -251,6 +254,9 @@ app.use((err, req, res, next) => {
   res.status(statusCode).render("error.ejs", { err });
 });
 
-app.listen(port, () => {
+const server = http.createServer(app);
+initSocket(server, { sessionMiddleware, passport });
+
+server.listen(port, () => {
   console.log(`Server started on http://localhost:${port}`);
 });
