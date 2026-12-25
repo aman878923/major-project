@@ -227,6 +227,7 @@ app.use(async (req, res, next) => {
       !req.path.startsWith("/listings/price-estimate") &&
       !req.path.startsWith("/listings/places") &&
       !req.path.startsWith("/account/export") &&
+      !req.path.endsWith("/receipt.pdf") &&
       req.path !== "/booking-notifications";
     if (isHtmlGet) {
       try {

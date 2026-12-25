@@ -39,6 +39,8 @@ router.get("/listings/:id/bookings", isLoggedin, (req, res) => {
 });
 router.post("/listings/:id/bookings", isLoggedin, verifyToken, WrapAsync(booking.create));
 router.post("/bookings/:bookingId/messages", isLoggedin, messageLimiter, verifyToken, WrapAsync(booking.addMessage));
+router.get("/bookings/:bookingId/receipt", isLoggedin, WrapAsync(booking.receipt));
+router.get("/bookings/:bookingId/receipt.pdf", isLoggedin, WrapAsync(booking.receiptPdf));
 
 router.post("/hosting/bookings/:bookingId/accept", isLoggedin, verifyToken, WrapAsync(booking.transition("accept")));
 router.post("/hosting/bookings/:bookingId/decline", isLoggedin, verifyToken, WrapAsync(booking.transition("decline")));

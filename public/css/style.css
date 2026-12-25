@@ -2168,6 +2168,47 @@ a:hover {
   color: var(--text-main);
 }
 
+/* Booking Receipt & Print Styles */
+.receipt-header {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+@media print {
+  .modern-navbar,
+  footer,
+  .flash-container,
+  .skip-link,
+  .no-print,
+  .realtime-toast-container {
+    display: none !important;
+  }
+
+  body,
+  .main-content-wrapper {
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .receipt-wrapper {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .receipt-card {
+    box-shadow: none !important;
+    border: 1px solid #d0d0d0 !important;
+  }
+
+  .receipt-header {
+    background: #215746 !important;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
 /* Error Card */
 .error-glass-card {
   background: var(--surface-card);

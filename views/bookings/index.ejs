@@ -197,6 +197,7 @@
               <% } %>
 
               <%
+                const hasReceipt = booking.status === "confirmed" || (booking.status === "cancelled" && booking.refundAmount != null);
                 const actions = [];
                 if (booking.status === "pending" && hosting) {
                   actions.push(["accept", "Accept request", "btn-brand-primary"], ["decline", "Decline", "btn-brand-outline"]);
@@ -206,13 +207,25 @@
                   actions.push(["cancel", "Cancel stay", "btn-outline-danger"]);
                 }
               %>
-              <% if (actions.length) { %>
-                <form method="post" class="d-flex flex-wrap gap-2 mt-auto pt-3 border-top">
-                  <input type="hidden" name="bookingToken" value="<%= bookingToken %>" />
-                  <% for (const [action, label, style] of actions) { %>
-                    <button type="submit" formaction="<%= basePath %>/<%= booking._id %>/<%= action %>" class="btn btn-sm <%= style %>"><%= label %></button>
+              <% if (actions.length || hasReceipt) { %>
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-auto pt-3 border-top">
+                  <% if (hasReceipt) { %>
+                    <a href="/bookings/<%= booking._id %>/receipt" class="btn btn-sm btn-brand-outline">
+                      <i class="bi bi-receipt me-1" aria-hidden="true"></i>Receipt
+                    </a>
+                    <a href="/bookings/<%= booking._id %>/receipt.pdf" class="btn btn-sm btn-brand-outline" title="Download PDF receipt">
+                      <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>PDF
+                    </a>
                   <% } %>
-                </form>
+                  <% if (actions.length) { %>
+                    <form method="post" class="d-flex flex-wrap gap-2 <%= hasReceipt ? 'ms-auto' : '' %>">
+                      <input type="hidden" name="bookingToken" value="<%= bookingToken %>" />
+                      <% for (const [action, label, style] of actions) { %>
+                        <button type="submit" formaction="<%= basePath %>/<%= booking._id %>/<%= action %>" class="btn btn-sm <%= style %>"><%= label %></button>
+                      <% } %>
+                    </form>
+                  <% } %>
+                </div>
               <% } %>
             </article>
           </div>

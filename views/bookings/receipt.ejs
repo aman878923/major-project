@@ -1,0 +1,140 @@
+<% layout("/layouts/boilerplate") %>
+<%
+  const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+  const backUrl = receipt.isHost ? `/hosting/bookings#booking-${receipt.bookingId}` : `/trips#booking-${receipt.bookingId}`;
+%>
+
+<section class="container py-4 py-md-5 receipt-wrapper" style="max-width: 800px;">
+  <!-- Screen-only actions -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 no-print">
+    <a class="back-link mb-0" href="<%= backUrl %>">
+      <i class="bi bi-arrow-left" aria-hidden="true"></i>
+      Back to <%= receipt.isHost ? "Host Bookings" : "My Trips" %>
+    </a>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="/bookings/<%= receipt.bookingId %>/receipt.pdf" class="btn btn-sm btn-brand-outline rounded-pill px-3">
+        <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>Download PDF
+      </a>
+      <button type="button" id="printReceiptBtn" class="btn btn-sm btn-brand-primary rounded-pill px-3">
+        <i class="bi bi-printer me-1" aria-hidden="true"></i>Print / Save PDF
+      </button>
+    </div>
+  </div>
+
+  <!-- Receipt Card -->
+  <article class="soft-card receipt-card p-0 overflow-hidden">
+    <div class="receipt-header p-4 d-flex flex-wrap justify-content-between align-items-start gap-3">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <i class="fa-solid fa-compass fs-4" aria-hidden="true"></i>
+          <span class="h4 fw-bold mb-0">Wanderlust</span>
+        </div>
+        <p class="small mb-0 opacity-75">Booking Confirmation / Receipt</p>
+      </div>
+      <div class="text-sm-end">
+        <div class="fw-bold fs-6 tabular-nums"><%= receipt.reference %></div>
+        <div class="small opacity-75">Status: <strong><%= receipt.statusLabel %></strong></div>
+        <div class="x-small opacity-75">Issued: <%= receipt.issuedAtLabel %></div>
+      </div>
+    </div>
+
+    <div class="p-4">
+      <!-- Listing -->
+      <div class="pb-3 mb-3 border-bottom">
+        <h1 class="h4 fw-bold mb-1">
+          <% if (receipt.listingId) { %>
+            <a href="/listings/<%= receipt.listingId %>" class="text-reset text-decoration-none"><%= receipt.listingTitle %></a>
+          <% } else { %>
+            <%= receipt.listingTitle %>
+          <% } %>
+        </h1>
+        <% if (receipt.locationLabel) { %>
+          <p class="small text-muted mb-1">
+            <i class="bi bi-geo-alt me-1" aria-hidden="true"></i><%= receipt.locationLabel %>
+          </p>
+        <% } %>
+        <% if (receipt.propertyAddress) { %>
+          <p class="small mb-0"><strong>Property address:</strong> <%= receipt.propertyAddress %></p>
+        <% } %>
+      </div>
+
+      <!-- Dates & Rules Grid -->
+      <div class="row g-3 p-3 rounded-3 border mb-4" style="background: var(--surface-muted);">
+        <div class="col-6 col-md-3">
+          <div class="x-small text-muted text-uppercase fw-bold">Check-in</div>
+          <div class="fw-semibold tabular-nums"><%= receipt.checkInLabel %></div>
+          <div class="x-small text-muted">After <%= receipt.checkInTime %></div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="x-small text-muted text-uppercase fw-bold">Check-out</div>
+          <div class="fw-semibold tabular-nums"><%= receipt.checkOutLabel %></div>
+          <div class="x-small text-muted">Before <%= receipt.checkOutTime %></div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="x-small text-muted text-uppercase fw-bold">Stay</div>
+          <div class="fw-semibold tabular-nums"><%= receipt.nights %> <%= receipt.nights === 1 ? "night" : "nights" %></div>
+          <div class="x-small text-muted"><%= receipt.guests %> <%= receipt.guests === 1 ? "guest" : "guests" %></div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="x-small text-muted text-uppercase fw-bold">Cancellation</div>
+          <div class="fw-semibold text-capitalize"><%= receipt.cancellationPolicy %></div>
+          <div class="x-small text-muted">Saved at booking</div>
+        </div>
+      </div>
+
+      <!-- Guest & Host -->
+      <div class="row g-3 pb-3 mb-4 border-bottom">
+        <div class="col-sm-6">
+          <div class="x-small text-muted text-uppercase fw-bold mb-1">Guest</div>
+          <div class="fw-bold"><%= receipt.guestName %></div>
+          <div class="small text-muted">@<%= receipt.guestUsername %></div>
+        </div>
+        <div class="col-sm-6">
+          <div class="x-small text-muted text-uppercase fw-bold mb-1">Host</div>
+          <div class="fw-bold"><%= receipt.hostName %></div>
+          <div class="small text-muted">@<%= receipt.hostUsername %></div>
+        </div>
+      </div>
+
+      <!-- Price Breakdown -->
+      <h2 class="h6 fw-bold mb-3">Price Breakdown</h2>
+      <dl class="row mb-0 tabular-nums">
+        <dt class="col-7 fw-normal text-muted mb-2">
+          <%= money.format(receipt.nightlyRate) %> &times; <%= receipt.nights %> <%= receipt.nights === 1 ? "night" : "nights" %>
+        </dt>
+        <dd class="col-5 text-end mb-2"><%= money.format(receipt.subtotal) %></dd>
+
+        <dt class="col-7 fw-normal text-muted mb-2">Cleaning &amp; housekeeping fee</dt>
+        <dd class="col-5 text-end mb-2"><%= money.format(receipt.cleaningFee) %></dd>
+
+        <% if (receipt.estimatedTax != null) { %>
+          <dt class="col-7 fw-normal text-muted mb-2">Estimated tax</dt>
+          <dd class="col-5 text-end mb-2"><%= money.format(receipt.estimatedTax) %></dd>
+        <% } %>
+
+        <dt class="col-7 pt-3 mt-1 border-top fw-bold fs-5">Total (INR)</dt>
+        <dd class="col-5 pt-3 mt-1 border-top text-end fw-bold fs-5 text-brand"><%= money.format(receipt.total) %></dd>
+      </dl>
+
+      <% if (receipt.status === "cancelled" && receipt.refundAmount != null) { %>
+        <div class="mt-3 p-3 rounded-3 border d-flex justify-content-between align-items-center" style="background: var(--danger-bg); border-color: var(--danger-border) !important; color: var(--danger-text);">
+          <span class="fw-semibold small">Cancellation refund (<%= receipt.refundPercentage ?? 0 %>%)</span>
+          <strong class="tabular-nums"><%= money.format(receipt.refundAmount) %></strong>
+        </div>
+      <% } %>
+
+      <div class="mt-4 pt-3 border-top small text-muted">
+        <p class="mb-1"><strong>Cancellation policy:</strong> <%= receipt.cancellationPolicyLabel %>.</p>
+        <p class="mb-0 x-small">
+          This document is a Wanderlust booking confirmation and price receipt based on the quoted terms saved at the time of booking. It is not a GST tax invoice or proof of online payment settlement.
+        </p>
+      </div>
+    </div>
+  </article>
+</section>
+
+<script>
+  document.getElementById("printReceiptBtn")?.addEventListener("click", () => {
+    window.print();
+  });
+</script>

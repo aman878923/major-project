@@ -7,6 +7,7 @@ const { quoteStay, calculateRefund } = require("../utils/stayPricing");
 const { sendBookingNotificationEmail } = require("../utils/mailer");
 const { countUnreadNotifications } = require("../utils/bookingNotifications");
 const { emitToUser } = require("../utils/socket");
+const { streamReceiptPdf } = require("../utils/receiptPdf");
 
 const { MAX_NIGHTS, RESPONSE_WINDOW, dateKey, stayNights, responseDeadline } = require("../utils/bookingDates");
 
@@ -215,10 +216,11 @@ module.exports.create = async (req, res) => {
       role: "guest",
       at: now.toISOString(),
     });
+    const receiptUrl = `${baseUrl}/bookings/${createdBookingId}/receipt`;
     notifyUserByEmail(listing.owner, {
       subject: `New instant booking: ${listing.title}`,
       heading: "New instant booking confirmed",
-      bodyText: `${req.user.username} booked ${listing.title} for ${checkIn} to ${checkOut} (${guests} guests). Total: ₹${total}.`,
+      bodyText: `${req.user.username} booked ${listing.title} for ${checkIn} to ${checkOut} (${guests} guests). Total: ₹${total}.\nReceipt: ${receiptUrl}`,
       actionUrl: `${baseUrl}/hosting/bookings`,
       actionLabel: "Manage host bookings",
     });
@@ -226,8 +228,8 @@ module.exports.create = async (req, res) => {
       subject: `Booking confirmed: ${listing.title}`,
       heading: "Your stay is confirmed",
       bodyText: `Your instant booking at ${listing.title} for ${checkIn} to ${checkOut} is confirmed. Total: ₹${total}.`,
-      actionUrl: `${baseUrl}/trips`,
-      actionLabel: "View My Trips",
+      actionUrl: receiptUrl,
+      actionLabel: "View receipt",
     });
     return flashBack(req, res, "/trips", "success", "Instant booking confirmed! Check My Trips for your stay details.");
   }
@@ -313,12 +315,14 @@ module.exports.transition = (action) => async (req, res) => {
       role: role === "host" ? "guest" : "host",
       at: now.toISOString(),
     });
+    const isConfirmedEmail = action === "accept";
+    const receiptUrl = `${baseUrl}/bookings/${booking._id}/receipt`;
     notifyUserByEmail(recipientId, {
       subject: `Booking update: ${booking.listingTitle}`,
       heading: `Booking ${to}`,
-      bodyText: `${notificationMessage}\nStay: ${booking.listingTitle} (${booking.checkIn} to ${booking.checkOut}).`,
-      actionUrl: `${baseUrl}${recipientPath}`,
-      actionLabel: role === "host" ? "View My Trips" : "Manage bookings",
+      bodyText: `${notificationMessage}\nStay: ${booking.listingTitle} (${booking.checkIn} to ${booking.checkOut}).${isConfirmedEmail ? `\n\nView or download your receipt: ${receiptUrl}` : ""}`,
+      actionUrl: isConfirmedEmail ? receiptUrl : `${baseUrl}${recipientPath}`,
+      actionLabel: isConfirmedEmail ? "View receipt" : (role === "host" ? "View My Trips" : "Manage bookings"),
     });
   } else {
     pushRealtimeNotification(recipientId, {
@@ -416,6 +420,105 @@ module.exports.addMessage = async (req, res) => {
   });
 
   return flashBack(req, res, path, "success", "Message sent.");
+};
+
+async function loadReceiptData(bookingId, userId) {
+  if (!mongoose.isObjectIdOrHexString(bookingId)) {
+    throw new ExpressError(404, "Booking not found");
+  }
+
+  const booking = await Booking.findOne({
+    _id: bookingId,
+    kind: { $ne: "block" },
+    $or: [{ host: userId }, { guest: userId }],
+  })
+    .populate("listing", "title location country checkInTime checkOutTime +privateAddress")
+    .populate("host", "username fullName")
+    .populate("guest", "username fullName")
+    .lean();
+
+  if (!booking) {
+    throw new ExpressError(404, "Booking not found");
+  }
+
+  const isEligible = booking.status === "confirmed" || (booking.status === "cancelled" && booking.refundAmount != null);
+  if (!isEligible) {
+    throw new ExpressError(403, "Receipts are available only for confirmed or cancelled stays.");
+  }
+
+  const isHost = booking.host?._id
+    ? booking.host._id.equals(userId)
+    : String(booking.host) === String(userId);
+  const today = dateKey();
+  const dateFmt = new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  const issuedDate = booking.createdAt ? new Date(booking.createdAt) : new Date();
+  const nights = booking.bookedNights?.length
+    || Math.max(1, Math.round((Date.parse(`${booking.checkOut}T00:00:00Z`) - Date.parse(`${booking.checkIn}T00:00:00Z`)) / 86400000));
+  const subtotal = booking.subtotal ?? (Number(booking.nightlyRate || 0) * nights);
+  const cleaningFee = booking.cleaningFee ?? 0;
+  const policyLabels = {
+    flexible: "Flexible (100% refund up to 1 day before)",
+    moderate: "Moderate (100% up to 5 days, 50% up to 1 day)",
+    strict: "Strict (100% up to 14 days, 50% up to 7 days)",
+  };
+  const statusLabels = {
+    confirmed: "Confirmed",
+    cancelled: "Cancelled",
+  };
+  const locationLabel = [booking.listing?.location, booking.listing?.country].filter(Boolean).join(", ");
+  const propertyAddress = booking.status === "confirmed" && booking.checkOut > today && booking.listing?.privateAddress
+    ? booking.listing.privateAddress
+    : "";
+
+  return {
+    bookingId: String(booking._id),
+    reference: `WL-${String(booking._id).slice(-8).toUpperCase()}`,
+    isHost,
+    status: booking.status,
+    statusLabel: statusLabels[booking.status] || booking.status,
+    issuedAt: issuedDate,
+    issuedAtLabel: dateFmt.format(issuedDate),
+    listingId: booking.listing?._id ? String(booking.listing._id) : null,
+    listingTitle: booking.listing?.title || booking.listingTitle,
+    locationLabel,
+    propertyAddress,
+    checkIn: booking.checkIn,
+    checkOut: booking.checkOut,
+    checkInLabel: dateFmt.format(new Date(`${booking.checkIn}T00:00:00Z`)),
+    checkOutLabel: dateFmt.format(new Date(`${booking.checkOut}T00:00:00Z`)),
+    checkInTime: booking.listing?.checkInTime || "14:00",
+    checkOutTime: booking.listing?.checkOutTime || "11:00",
+    guests: booking.guests,
+    nights,
+    nightlyRate: booking.nightlyRate,
+    subtotal,
+    cleaningFee,
+    estimatedTax: booking.estimatedTax ?? null,
+    total: booking.total,
+    refundAmount: booking.refundAmount ?? null,
+    refundPercentage: booking.refundPercentage ?? null,
+    cancellationPolicy: booking.cancellationPolicy || "flexible",
+    cancellationPolicyLabel: policyLabels[booking.cancellationPolicy] || policyLabels.flexible,
+    guestName: booking.guest?.fullName || booking.guest?.username || "Guest",
+    guestUsername: booking.guest?.username || "guest",
+    hostName: booking.host?.fullName || booking.host?.username || "Host",
+    hostUsername: booking.host?.username || "host",
+  };
+}
+
+module.exports.receipt = async (req, res) => {
+  const receipt = await loadReceiptData(req.params.bookingId, req.user._id);
+  res.render("bookings/receipt.ejs", { receipt });
+};
+
+module.exports.receiptPdf = async (req, res) => {
+  const receipt = await loadReceiptData(req.params.bookingId, req.user._id);
+  streamReceiptPdf(res, receipt);
 };
 
 module.exports.today = dateKey;

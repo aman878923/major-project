@@ -30,6 +30,7 @@ module.exports.getAuthContextMessage = (rawUrl) => {
   if (/^\/listings\/[^/]+\/edit/.test(rawUrl)) return "Sign in to edit your listing.";
   if (/^\/listings\/[^/]+\/bookings/.test(rawUrl)) return "Sign in to complete your booking request.";
   if (/^\/listings\/[^/]+\/contact/.test(rawUrl)) return "Sign in to send a message to the host.";
+  if (/^\/bookings\/[^/]+\/receipt/.test(rawUrl)) return "Sign in to view your booking receipt.";
   if (rawUrl.startsWith("/messages")) return "Sign in to view your messages.";
   if (rawUrl.startsWith("/trips")) return "Sign in to view your trips.";
   if (rawUrl.startsWith("/hosting/availability")) return "Sign in to manage your availability calendar.";
