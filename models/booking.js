@@ -16,6 +16,15 @@ const messageSchema = new Schema({
   at: { type: Date, default: Date.now },
 });
 
+const statusHistorySchema = new Schema({
+  from: { type: String, default: null },
+  to: { type: String, required: true },
+  actor: { type: Schema.Types.ObjectId, ref: "User", default: null },
+  actorRole: { type: String, enum: ["guest", "host", "system"], default: "system" },
+  note: { type: String, trim: true, maxlength: 300 },
+  at: { type: Date, default: Date.now },
+}, { _id: false });
+
 const bookingSchema = new Schema({
   listing: { type: Schema.Types.ObjectId, ref: "Listing", required: true },
   listingTitle: { type: String, required: true },
@@ -35,6 +44,11 @@ const bookingSchema = new Schema({
   cancellationPolicy: { type: String, enum: ["flexible", "moderate", "strict"], default: "flexible" },
   refundAmount: Number,
   refundPercentage: Number,
+  checkInCode: { type: String, select: false },
+  checkedInAt: { type: Date, default: null },
+  checkedInBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+  idempotencyKey: { type: String },
+  statusHistory: [statusHistorySchema],
   messages: [messageSchema],
   notifications: [notificationSchema],
   bookedNights: { type: [String], required: true },
@@ -54,6 +68,10 @@ bookingSchema.index({ listing: 1, bookedNights: 1 }, {
 bookingSchema.index({ listing: 1, guest: 1, checkIn: 1, checkOut: 1 }, {
   unique: true,
   partialFilterExpression: { status: "pending" },
+});
+bookingSchema.index({ guest: 1, idempotencyKey: 1 }, {
+  unique: true,
+  partialFilterExpression: { idempotencyKey: { $type: "string" } },
 });
 bookingSchema.index({ host: 1, checkIn: 1 });
 bookingSchema.index({ guest: 1, checkIn: 1 });

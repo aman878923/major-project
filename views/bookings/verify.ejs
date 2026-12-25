@@ -1,0 +1,70 @@
+<% layout("/layouts/boilerplate") %>
+<%
+  const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+%>
+
+<section class="container py-4 py-md-5" style="max-width: 680px;">
+  <a class="back-link" href="/listings"><i class="bi bi-arrow-left" aria-hidden="true"></i> Explore Wanderlust</a>
+
+  <% if (verified && summary) { %>
+    <div class="soft-card p-4">
+      <div class="d-flex align-items-center gap-3 pb-3 mb-3 border-bottom">
+        <span class="rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 52px; height: 52px; background: var(--primary-light); color: var(--primary); font-size: 1.5rem;" aria-hidden="true">
+          <i class="bi bi-patch-check-fill"></i>
+        </span>
+        <div>
+          <h1 class="h4 fw-bold mb-0 text-brand">Verified Genuine Booking</h1>
+          <p class="small text-muted mb-0">
+            HMAC signature matched Wanderlust records (ID: <span class="tabular-nums fw-semibold"><%= summary.signaturePreview %></span>)
+          </p>
+        </div>
+      </div>
+
+      <dl class="row mb-0 small tabular-nums">
+        <dt class="col-5 text-muted mb-2">Reference</dt>
+        <dd class="col-7 fw-bold mb-2"><%= summary.reference %></dd>
+
+        <dt class="col-5 text-muted mb-2">Status</dt>
+        <dd class="col-7 mb-2">
+          <span class="status-pill status-pill-<%= summary.status %>"><%= summary.status %></span>
+          <% if (summary.checkedIn) { %>
+            <span class="badge rounded-pill bg-success-subtle text-success-emphasis ms-1">Check-in verified</span>
+          <% } %>
+        </dd>
+
+        <dt class="col-5 text-muted mb-2">Property</dt>
+        <dd class="col-7 fw-semibold mb-2">
+          <%= summary.listingTitle %>
+          <% if (summary.locationLabel) { %>
+            <div class="x-small text-muted fw-normal"><%= summary.locationLabel %></div>
+          <% } %>
+        </dd>
+
+        <dt class="col-5 text-muted mb-2">Dates</dt>
+        <dd class="col-7 mb-2"><%= summary.checkInLabel %> &rarr; <%= summary.checkOutLabel %> (<%= summary.nights %> <%= summary.nights === 1 ? "night" : "nights" %>)</dd>
+
+        <dt class="col-5 text-muted mb-2">Guests</dt>
+        <dd class="col-7 mb-2"><%= summary.guests %></dd>
+
+        <dt class="col-5 text-muted mb-2">Quoted Total</dt>
+        <dd class="col-7 fw-bold text-brand mb-2"><%= money.format(summary.total) %></dd>
+
+        <dt class="col-5 text-muted mb-0">Issued</dt>
+        <dd class="col-7 mb-0"><%= summary.issuedAtLabel %></dd>
+      </dl>
+
+      <p class="x-small text-muted mt-4 mb-0 pt-3 border-top">
+        For privacy, guest contact information and exact street address are never displayed on the public verification page.
+      </p>
+    </div>
+  <% } else { %>
+    <div class="soft-card p-4 text-center" style="border-color: var(--danger-border); background: var(--danger-bg);">
+      <span class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 56px; height: 56px; background: rgba(220, 53, 69, 0.14); color: var(--danger-text); font-size: 1.65rem;" aria-hidden="true">
+        <i class="bi bi-shield-exclamation"></i>
+      </span>
+      <h1 class="h4 fw-bold mb-2" style="color: var(--danger-text);">Could Not Verify Receipt</h1>
+      <p class="small mb-4" style="color: var(--danger-text);"><%= reason %></p>
+      <a href="/listings" class="btn btn-brand-outline rounded-pill px-4">Return to Wanderlust</a>
+    </div>
+  <% } %>
+</section>

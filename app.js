@@ -49,11 +49,15 @@ const sessionSecret = process.env.SECRET || "thisshouldbeabettersecret";
 
 async function expireStaleBookings() {
   const cutoff = new Date(Date.now() - RESPONSE_WINDOW);
+  const now = new Date();
   await Booking.updateMany(
     { kind: { $ne: "block" }, status: "pending", createdAt: { $lte: cutoff } },
     {
       $set: { status: "expired" },
-      $push: { notifications: { audience: "both", message: "The booking request expired.", at: new Date() } },
+      $push: {
+        notifications: { audience: "both", message: "The booking request expired.", at: now },
+        statusHistory: { from: "pending", to: "expired", actorRole: "system", note: "Response window expired", at: now },
+      },
     }
   );
 }

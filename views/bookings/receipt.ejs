@@ -123,6 +123,70 @@
         </div>
       <% } %>
 
+      <% if (receipt.checkedInAt) { %>
+        <div class="mb-4 p-3 rounded-3 d-flex align-items-center gap-2 fw-semibold small" style="background: var(--primary-light); color: var(--primary); border: 1px solid var(--primary);">
+          <i class="bi bi-patch-check-fill fs-5" aria-hidden="true"></i>
+          <span>Check-in verified on <%= receipt.checkedInAt.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) %></span>
+        </div>
+      <% } else if (receipt.checkInCode) { %>
+        <div class="mb-4 p-3 rounded-3 border d-flex flex-wrap align-items-center justify-content-between gap-2" style="background: var(--primary-light); border-color: var(--primary) !important;">
+          <div>
+            <div class="x-small text-muted text-uppercase fw-bold">Private check-in PIN</div>
+            <div class="small text-muted">Share this 6-digit code with your host when you arrive.</div>
+          </div>
+          <span class="fs-3 fw-bold text-brand tabular-nums" style="letter-spacing: 0.14em;"><%= receipt.checkInCode %></span>
+        </div>
+      <% } %>
+
+      <!-- Authenticity & QR Verification -->
+      <div class="mt-4 p-3 rounded-3 border d-flex flex-wrap align-items-center gap-3" style="background: var(--surface-muted);">
+        <% if (qrDataUrl) { %>
+          <img
+            src="<%= qrDataUrl %>"
+            alt="QR code to verify receipt authenticity"
+            class="rounded-2 border bg-white p-1 flex-shrink-0"
+            style="width: 92px; height: 92px;"
+          />
+        <% } %>
+        <div class="flex-grow-1 min-w-0">
+          <div class="fw-bold small d-flex align-items-center gap-1 mb-1">
+            <i class="bi bi-shield-check text-brand" aria-hidden="true"></i>
+            Authenticity Verification
+          </div>
+          <p class="x-small text-muted mb-1">
+            Scan the QR code or open the link below to confirm this receipt matches Wanderlust records.
+          </p>
+          <div class="x-small tabular-nums">
+            <span class="text-muted">Signature ID:</span> <strong><%= receipt.signature.slice(0, 12).toUpperCase() %></strong>
+            &middot;
+            <a href="<%= receipt.verifyUrl %>" class="text-brand fw-semibold">Verify online</a>
+          </div>
+        </div>
+      </div>
+
+      <% if (receipt.statusHistory && receipt.statusHistory.length) { %>
+        <div class="mt-4 pt-3 border-top">
+          <h2 class="h6 fw-bold mb-2">Booking Activity</h2>
+          <ul class="list-unstyled mb-0 small">
+            <% for (const entry of receipt.statusHistory) { %>
+              <li class="d-flex flex-wrap justify-content-between gap-2 py-1 border-bottom border-light-subtle">
+                <span>
+                  <span class="text-capitalize fw-semibold"><%= String(entry.to || "").replace(/_/g, " ") %></span>
+                  <% if (entry.note) { %>
+                    <span class="text-muted">&middot; <%= entry.note %></span>
+                  <% } %>
+                </span>
+                <% if (entry.at) { %>
+                  <time class="x-small text-muted tabular-nums" datetime="<%= new Date(entry.at).toISOString() %>">
+                    <%= new Date(entry.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) %>
+                  </time>
+                <% } %>
+              </li>
+            <% } %>
+          </ul>
+        </div>
+      <% } %>
+
       <div class="mt-4 pt-3 border-top small text-muted">
         <p class="mb-1"><strong>Cancellation policy:</strong> <%= receipt.cancellationPolicyLabel %>.</p>
         <p class="mb-0 x-small">

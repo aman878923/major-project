@@ -19,6 +19,34 @@ const messageLimiter = rateLimit({
     });
   },
 });
+const bookingCreateLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).render("error.ejs", {
+      err: { statusCode: 429, message: "Too many booking attempts. Please wait a few minutes and try again." },
+    });
+  },
+});
+const checkInVerifyLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  limit: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).render("error.ejs", {
+      err: { statusCode: 429, message: "Too many check-in verification attempts. Please wait and try again." },
+    });
+  },
+});
+const receiptVerifyLimiter = rateLimit({
+  windowMs: 60_000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 
 function verifyToken(req, res, next) {
   if (!req.session.bookingToken || req.body?.bookingToken !== req.session.bookingToken) {
@@ -37,14 +65,16 @@ router.get("/booking-notifications", isLoggedin, WrapAsync(notifications));
 router.get("/listings/:id/bookings", isLoggedin, (req, res) => {
   res.redirect(`/listings/${encodeURIComponent(req.params.id)}#bookingCard`);
 });
-router.post("/listings/:id/bookings", isLoggedin, verifyToken, WrapAsync(booking.create));
+router.post("/listings/:id/bookings", isLoggedin, bookingCreateLimiter, verifyToken, WrapAsync(booking.create));
 router.post("/bookings/:bookingId/messages", isLoggedin, messageLimiter, verifyToken, WrapAsync(booking.addMessage));
 router.get("/bookings/:bookingId/receipt", isLoggedin, WrapAsync(booking.receipt));
 router.get("/bookings/:bookingId/receipt.pdf", isLoggedin, WrapAsync(booking.receiptPdf));
+router.get("/receipts/verify/:bookingId", receiptVerifyLimiter, WrapAsync(booking.verifyReceipt));
 
 router.post("/hosting/bookings/:bookingId/accept", isLoggedin, verifyToken, WrapAsync(booking.transition("accept")));
 router.post("/hosting/bookings/:bookingId/decline", isLoggedin, verifyToken, WrapAsync(booking.transition("decline")));
 router.post("/hosting/bookings/:bookingId/cancel", isLoggedin, verifyToken, WrapAsync(booking.transition("cancel")));
+router.post("/hosting/bookings/:bookingId/verify-checkin", isLoggedin, checkInVerifyLimiter, verifyToken, WrapAsync(booking.verifyCheckIn));
 router.post("/trips/:bookingId/withdraw", isLoggedin, verifyToken, WrapAsync(booking.transition("withdraw")));
 router.post("/trips/:bookingId/cancel", isLoggedin, verifyToken, WrapAsync(booking.transition("cancelTrip")));
 

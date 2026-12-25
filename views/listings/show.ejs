@@ -514,8 +514,9 @@
                 >
                   <% if (canRequestBooking) { %>
                     <input type="hidden" name="bookingToken" value="<%= bookingToken %>" />
+                    <input type="hidden" name="idempotencyKey" value="<%= idempotencyKey %>" />
                     <input type="hidden" name="quotedRate" value="<%= listing.price %>" />
-                    <input type="hidden" name="quotedTotal" id="quotedTotal" value="" />
+                    <input type="hidden" name="quotedTotal" id="quotedTotal" value="<%= initialQuote.total %>" />
                   <% } %>
 
                   <div class="booking-inputs-grid mb-3">

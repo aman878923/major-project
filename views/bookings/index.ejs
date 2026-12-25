@@ -109,6 +109,41 @@
               <% if (!hosting && booking.status === "confirmed" && booking.checkOut > today && booking.listing?.privateAddress) { %>
                 <p class="mt-2 mb-0 small"><strong>Property address</strong><br><%= booking.listing.privateAddress %></p>
               <% } %>
+              <% if (booking.status === "confirmed") { %>
+                <% if (booking.checkedInAt) { %>
+                  <div class="mt-2 p-2 rounded-3 small fw-semibold d-flex align-items-center gap-2" style="background: var(--primary-light); color: var(--primary);">
+                    <i class="bi bi-patch-check-fill" aria-hidden="true"></i>
+                    <span>Check-in verified</span>
+                  </div>
+                <% } else if (!hosting && booking.checkInCode) { %>
+                  <div class="mt-2 p-2 rounded-3 border d-flex align-items-center justify-content-between gap-2" style="background: var(--primary-light); border-color: var(--primary) !important;">
+                    <div>
+                      <div class="x-small text-muted text-uppercase fw-bold">Check-in PIN</div>
+                      <div class="small text-muted">Share with host on arrival</div>
+                    </div>
+                    <strong class="fs-5 text-brand tabular-nums" style="letter-spacing: 0.12em;"><%= booking.checkInCode %></strong>
+                  </div>
+                <% } else if (hosting && booking.checkOut > today) { %>
+                  <form method="post" action="/hosting/bookings/<%= booking._id %>/verify-checkin" class="mt-2 p-2 rounded-3 border" style="background: var(--surface-muted);">
+                    <input type="hidden" name="bookingToken" value="<%= bookingToken %>" />
+                    <label for="pin-<%= booking._id %>" class="x-small text-muted text-uppercase fw-bold d-block mb-1">Verify guest check-in</label>
+                    <div class="input-group input-group-sm">
+                      <input
+                        id="pin-<%= booking._id %>"
+                        name="checkInCode"
+                        type="text"
+                        inputmode="numeric"
+                        pattern="[0-9]{6}"
+                        maxlength="6"
+                        class="form-control tabular-nums"
+                        placeholder="6-digit PIN"
+                        required
+                      />
+                      <button type="submit" class="btn btn-brand-primary">Verify</button>
+                    </div>
+                  </form>
+                <% } %>
+              <% } %>
               <% if (booking.arrivalWindow) { %>
                 <p class="small text-muted mt-2 mb-0"><i class="bi bi-clock me-1" aria-hidden="true"></i>Arrival: <strong class="text-body"><%= booking.arrivalWindow %></strong></p>
               <% } %>

@@ -399,6 +399,7 @@ const listingsController = {
       maxNights,
       bookedStays,
       bookingToken: req.session.bookingToken,
+      idempotencyKey: require("node:crypto").randomUUID(),
       selectedAmenities: amenityOptions.filter(({ id }) => listing.amenities?.includes(id)),
       reviw: reviews,
       owner: listing.owner || { username: "Host" },

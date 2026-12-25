@@ -8,6 +8,14 @@ const { sendBookingNotificationEmail } = require("../utils/mailer");
 const { countUnreadNotifications } = require("../utils/bookingNotifications");
 const { emitToUser } = require("../utils/socket");
 const { streamReceiptPdf } = require("../utils/receiptPdf");
+const {
+  generateCheckInCode,
+  timingSafeEqualStr,
+  signReceipt,
+  verifyReceiptSignature,
+  generateQrDataUrl,
+  generateQrBuffer,
+} = require("../utils/bookingSecurity");
 
 const { MAX_NIGHTS, RESPONSE_WINDOW, dateKey, stayNights, responseDeadline } = require("../utils/bookingDates");
 
@@ -48,11 +56,15 @@ function notifyUserByEmail(userId, payload) {
 
 async function cancelIfListingRemoved(booking) {
   if (await Listing.exists({ _id: booking.listing })) return false;
+  const now = new Date();
   await Booking.updateOne(
-    { _id: booking._id, status: { $in: ["pending", "confirmed"] }, checkOut: { $gt: dateKey() } },
+    { _id: booking._id, status: { $in: ["pending", "confirmed"] }, checkOut: { $gt: dateKey(now) } },
     {
       $set: { status: "cancelled" },
-      $push: { notifications: { audience: "guest", message: "The listing was removed and your booking was cancelled.", at: new Date() } },
+      $push: {
+        notifications: { audience: "guest", message: "The listing was removed and your booking was cancelled.", at: now },
+        statusHistory: { from: booking.status || "pending", to: "cancelled", actorRole: "system", note: "Listing was removed", at: now },
+      },
     }
   );
   return true;
@@ -62,11 +74,12 @@ module.exports.show = (hosting) => async (req, res) => {
   const now = new Date();
   const today = dateKey(now);
   const role = hosting ? "host" : "guest";
-  const bookings = await Booking.find({ [role]: req.user._id, kind: { $ne: "block" } })
+  const query = Booking.find({ [role]: req.user._id, kind: { $ne: "block" } })
     .sort({ checkIn: 1, createdAt: -1 })
     .populate("listing", hosting ? "title" : "title +privateAddress")
-    .populate(hosting ? "guest" : "host", "username fullName avatar")
-    .lean();
+    .populate(hosting ? "guest" : "host", "username fullName avatar");
+  if (!hosting) query.select("+checkInCode");
+  const bookings = await query.lean();
 
   const listings = new Map();
   if (hosting) {
@@ -112,8 +125,18 @@ module.exports.create = async (req, res) => {
     return flashBack(req, res, path, "error", "This listing cannot be booked by your account.");
   }
 
-  const { checkIn, checkOut, guests, quotedRate, quotedTotal, guestMessage, arrivalWindow } = req.body;
+  const { checkIn, checkOut, guests, quotedRate, quotedTotal, idempotencyKey, guestMessage, arrivalWindow } = req.body;
   const now = new Date();
+  const cleanIdempotencyKey = typeof idempotencyKey === "string" && /^[a-zA-Z0-9_-]{8,64}$/.test(idempotencyKey.trim())
+    ? idempotencyKey.trim()
+    : undefined;
+  if (cleanIdempotencyKey) {
+    const existing = await Booking.findOne({ guest: req.user._id, idempotencyKey: cleanIdempotencyKey }).select("_id").lean();
+    if (existing) {
+      return flashBack(req, res, `/trips#booking-${existing._id}`, "success", "This booking request was already submitted.");
+    }
+  }
+
   const bookedNights = stayNights(checkIn, checkOut, now);
   const minNights = listing.minNights || 1;
   const maxStayNights = listing.maxNights || MAX_NIGHTS;
@@ -134,8 +157,8 @@ module.exports.create = async (req, res) => {
   if (quotedRate !== String(listing.price)) {
     return flashBack(req, res, path, "error", "The nightly price changed. Review the updated total and submit again.");
   }
-  if (quotedTotal && quotedTotal !== String(total)) {
-    return flashBack(req, res, path, "error", "The stay total changed. Review the updated estimate and submit again.");
+  if (typeof quotedTotal !== "string" || quotedTotal !== String(total)) {
+    return flashBack(req, res, path, "error", "The stay total changed or was missing. Review the updated estimate and submit again.");
   }
 
   if (await Booking.exists({
@@ -144,11 +167,25 @@ module.exports.create = async (req, res) => {
     return flashBack(req, res, path, "error", "Those dates are unavailable. Choose another stay.");
   }
 
-  // Release the pending-request index entry when the same guest retries expired dates.
+  // Release expired pending requests from this guest before checking for overlaps.
+  const expiredCutoff = new Date(+now - RESPONSE_WINDOW);
   await Booking.updateMany({
-    listing: listing._id, guest: req.user._id, checkIn, checkOut, status: "pending",
-    createdAt: { $lte: new Date(+now - RESPONSE_WINDOW) },
-  }, { $set: { status: "expired" } });
+    listing: listing._id, guest: req.user._id, status: "pending",
+    createdAt: { $lte: expiredCutoff },
+  }, {
+    $set: { status: "expired" },
+    $push: { statusHistory: { from: "pending", to: "expired", actorRole: "system", note: "Response window expired", at: now } },
+  });
+
+  if (await Booking.exists({
+    listing: listing._id,
+    guest: req.user._id,
+    status: "pending",
+    checkIn: { $lt: checkOut },
+    checkOut: { $gt: checkIn },
+  })) {
+    return flashBack(req, res, "/trips", "error", "You already have a pending request overlapping those dates.");
+  }
 
   const isInstant = listing.bookingMode === "instant";
   const cleanMessage = typeof guestMessage === "string" ? guestMessage.trim().slice(0, 500) : "";
@@ -165,6 +202,15 @@ module.exports.create = async (req, res) => {
       at: now,
     }]
     : [];
+  const initialStatus = isInstant ? "confirmed" : "pending";
+  const initialHistory = [{
+    from: null,
+    to: initialStatus,
+    actor: req.user._id,
+    actorRole: "guest",
+    note: isInstant ? "Instant booking confirmed" : "Stay request submitted",
+    at: now,
+  }];
 
   let createdBookingId = null;
   try {
@@ -183,10 +229,13 @@ module.exports.create = async (req, res) => {
       guestMessage: cleanMessage || undefined,
       arrivalWindow: cleanArrival || undefined,
       cancellationPolicy: listing.cancellationPolicy || "flexible",
+      checkInCode: isInstant ? generateCheckInCode() : undefined,
+      idempotencyKey: cleanIdempotencyKey,
+      statusHistory: initialHistory,
       messages: initialMessages,
       notifications,
       bookedNights,
-      status: isInstant ? "confirmed" : "pending",
+      status: initialStatus,
     });
     createdBookingId = String(booking._id);
     if (await cancelIfListingRemoved(booking)) {
@@ -194,6 +243,9 @@ module.exports.create = async (req, res) => {
     }
   } catch (err) {
     if (err.code !== 11000) throw err;
+    if (cleanIdempotencyKey && err.keyPattern?.idempotencyKey) {
+      return flashBack(req, res, "/trips", "success", "This booking request was already submitted.");
+    }
     if (isInstant) {
       return flashBack(req, res, path, "error", "Those dates are unavailable. Choose another stay.");
     }
@@ -276,6 +328,9 @@ module.exports.transition = (action) => async (req, res) => {
   const now = new Date();
   let notificationMessage = message;
   const setFields = { status: to };
+  if (action === "accept") {
+    setFields.checkInCode = generateCheckInCode();
+  }
   if (action === "cancel" || action === "cancelTrip") {
     refundInfo = calculateRefund(booking, role, now);
     setFields.refundAmount = refundInfo.refundAmount;
@@ -291,7 +346,10 @@ module.exports.transition = (action) => async (req, res) => {
       { ...filter, ...timing, status: from },
       {
         $set: setFields,
-        $push: { notifications: { audience: role === "host" ? "guest" : "host", message: notificationMessage, at: now } },
+        $push: {
+          notifications: { audience: role === "host" ? "guest" : "host", message: notificationMessage, at: now },
+          statusHistory: { from, to, actor: req.user._id, actorRole: role, note: notificationMessage, at: now },
+        },
       },
       { new: true }
     );
@@ -422,7 +480,7 @@ module.exports.addMessage = async (req, res) => {
   return flashBack(req, res, path, "success", "Message sent.");
 };
 
-async function loadReceiptData(bookingId, userId) {
+async function loadReceiptData(bookingId, userId, req) {
   if (!mongoose.isObjectIdOrHexString(bookingId)) {
     throw new ExpressError(404, "Booking not found");
   }
@@ -432,6 +490,7 @@ async function loadReceiptData(bookingId, userId) {
     kind: { $ne: "block" },
     $or: [{ host: userId }, { guest: userId }],
   })
+    .select("+checkInCode")
     .populate("listing", "title location country checkInTime checkOutTime +privateAddress")
     .populate("host", "username fullName")
     .populate("guest", "username fullName")
@@ -475,7 +534,7 @@ async function loadReceiptData(bookingId, userId) {
     ? booking.listing.privateAddress
     : "";
 
-  return {
+  const receipt = {
     bookingId: String(booking._id),
     reference: `WL-${String(booking._id).slice(-8).toUpperCase()}`,
     isHost,
@@ -508,17 +567,149 @@ async function loadReceiptData(bookingId, userId) {
     guestUsername: booking.guest?.username || "guest",
     hostName: booking.host?.fullName || booking.host?.username || "Host",
     hostUsername: booking.host?.username || "host",
+    checkInCode: !isHost && booking.status === "confirmed" ? (booking.checkInCode || null) : null,
+    checkedInAt: booking.checkedInAt ? new Date(booking.checkedInAt) : null,
+    statusHistory: Array.isArray(booking.statusHistory) ? booking.statusHistory : [],
   };
+
+  const baseUrl = req
+    ? (process.env.APP_URL?.trim().replace(/\/+$/, "") || `${req.protocol}://${req.get("host")}`)
+    : "";
+  receipt.signature = signReceipt(receipt);
+  receipt.verifyUrl = `${baseUrl}/receipts/verify/${receipt.bookingId}?sig=${receipt.signature}`;
+
+  return receipt;
 }
 
+module.exports.verifyCheckIn = async (req, res) => {
+  const { bookingId } = req.params;
+  if (!mongoose.isObjectIdOrHexString(bookingId)) throw new ExpressError(404, "Booking not found");
+  const path = `/hosting/bookings#booking-${bookingId}`;
+
+  const rawCode = typeof req.body?.checkInCode === "string" ? req.body.checkInCode.replace(/\s+/g, "") : "";
+  if (!/^\d{6}$/.test(rawCode)) {
+    return flashBack(req, res, path, "error", "Enter the guest's 6-digit check-in code.");
+  }
+
+  const booking = await Booking.findOne({
+    _id: bookingId,
+    host: req.user._id,
+    kind: { $ne: "block" },
+  }).select("+checkInCode listingTitle guest status checkOut checkedInAt");
+
+  if (!booking) throw new ExpressError(404, "Booking not found");
+  if (booking.status !== "confirmed") {
+    return flashBack(req, res, path, "error", "Only confirmed bookings can be checked in.");
+  }
+  if (booking.checkedInAt) {
+    return flashBack(req, res, path, "success", "This guest is already checked in.");
+  }
+  if (booking.checkOut <= dateKey()) {
+    return flashBack(req, res, path, "error", "This stay has already ended.");
+  }
+  if (!booking.checkInCode || !timingSafeEqualStr(booking.checkInCode, rawCode)) {
+    return flashBack(req, res, path, "error", "Invalid check-in code. Ask the guest to confirm their 6-digit PIN from My Trips or their receipt.");
+  }
+
+  const now = new Date();
+  const updated = await Booking.findOneAndUpdate(
+    { _id: booking._id, host: req.user._id, status: "confirmed", checkedInAt: null },
+    {
+      $set: { checkedInAt: now, checkedInBy: req.user._id },
+      $push: {
+        notifications: { audience: "guest", message: "Your host verified your check-in code. Enjoy your stay!", at: now },
+        statusHistory: { from: "confirmed", to: "checked_in", actor: req.user._id, actorRole: "host", note: "Guest check-in code verified", at: now },
+      },
+    },
+    { new: true }
+  );
+  if (!updated) {
+    return flashBack(req, res, path, "error", "Could not complete check-in verification.");
+  }
+
+  pushRealtimeNotification(booking.guest, {
+    bookingId: String(booking._id),
+    listingTitle: booking.listingTitle,
+    message: "Your host verified your check-in code. Enjoy your stay!",
+    role: "guest",
+    at: now.toISOString(),
+  });
+
+  return flashBack(req, res, path, "success", "Guest check-in verified!");
+};
+
 module.exports.receipt = async (req, res) => {
-  const receipt = await loadReceiptData(req.params.bookingId, req.user._id);
-  res.render("bookings/receipt.ejs", { receipt });
+  const receipt = await loadReceiptData(req.params.bookingId, req.user._id, req);
+  const qrDataUrl = await generateQrDataUrl(receipt.verifyUrl);
+  res.render("bookings/receipt.ejs", { receipt, qrDataUrl });
 };
 
 module.exports.receiptPdf = async (req, res) => {
-  const receipt = await loadReceiptData(req.params.bookingId, req.user._id);
-  streamReceiptPdf(res, receipt);
+  const receipt = await loadReceiptData(req.params.bookingId, req.user._id, req);
+  const qrBuffer = await generateQrBuffer(receipt.verifyUrl);
+  streamReceiptPdf(res, receipt, { qrBuffer });
+};
+
+module.exports.verifyReceipt = async (req, res) => {
+  const { bookingId } = req.params;
+  const sig = typeof req.query?.sig === "string" ? req.query.sig.trim() : "";
+
+  if (!mongoose.isObjectIdOrHexString(bookingId) || !sig) {
+    return res.status(400).render("bookings/verify.ejs", {
+      verified: false,
+      reason: "Missing or invalid receipt verification parameters.",
+      summary: null,
+    });
+  }
+
+  const booking = await Booking.findOne({ _id: bookingId, kind: { $ne: "block" } })
+    .populate("listing", "title location country")
+    .lean();
+
+  if (!booking) {
+    return res.status(404).render("bookings/verify.ejs", {
+      verified: false,
+      reason: "No matching booking record was found.",
+      summary: null,
+    });
+  }
+
+  const valid = verifyReceiptSignature(booking, sig);
+  if (!valid) {
+    return res.status(400).render("bookings/verify.ejs", {
+      verified: false,
+      reason: "The receipt signature does not match our records. It may have been altered or outdated after a status change.",
+      summary: null,
+    });
+  }
+
+  const dateFmt = new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  const nights = booking.bookedNights?.length
+    || Math.max(1, Math.round((Date.parse(`${booking.checkOut}T00:00:00Z`) - Date.parse(`${booking.checkIn}T00:00:00Z`)) / 86400000));
+
+  return res.render("bookings/verify.ejs", {
+    verified: true,
+    reason: "",
+    summary: {
+      reference: `WL-${String(booking._id).slice(-8).toUpperCase()}`,
+      status: booking.status,
+      listingTitle: booking.listing?.title || booking.listingTitle,
+      locationLabel: [booking.listing?.location, booking.listing?.country].filter(Boolean).join(", "),
+      checkInLabel: dateFmt.format(new Date(`${booking.checkIn}T00:00:00Z`)),
+      checkOutLabel: dateFmt.format(new Date(`${booking.checkOut}T00:00:00Z`)),
+      nights,
+      guests: booking.guests,
+      total: booking.total,
+      checkedIn: Boolean(booking.checkedInAt),
+      issuedAtLabel: dateFmt.format(new Date(booking.createdAt || Date.now())),
+      signaturePreview: sig.slice(0, 12).toUpperCase(),
+    },
+  });
 };
 
 module.exports.today = dateKey;
