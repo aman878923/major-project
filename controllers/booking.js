@@ -17,7 +17,7 @@ const {
   generateQrBuffer,
 } = require("../utils/bookingSecurity");
 
-const { MAX_NIGHTS, RESPONSE_WINDOW, dateKey, stayNights, responseDeadline } = require("../utils/bookingDates");
+const { MAX_NIGHTS, RESPONSE_WINDOW, todayKey, stayNights, responseDeadline } = require("../utils/bookingDates");
 
 function flashBack(req, res, path, type, message) {
   req.flash(type, message);
@@ -58,7 +58,7 @@ async function cancelIfListingRemoved(booking) {
   if (await Listing.exists({ _id: booking.listing })) return false;
   const now = new Date();
   await Booking.updateOne(
-    { _id: booking._id, status: { $in: ["pending", "confirmed"] }, checkOut: { $gt: dateKey(now) } },
+    { _id: booking._id, status: { $in: ["pending", "confirmed"] }, checkOut: { $gt: todayKey(now) } },
     {
       $set: { status: "cancelled" },
       $push: {
@@ -72,7 +72,7 @@ async function cancelIfListingRemoved(booking) {
 
 module.exports.show = (hosting) => async (req, res) => {
   const now = new Date();
-  const today = dateKey(now);
+  const today = todayKey(now);
   const role = hosting ? "host" : "guest";
   const query = Booking.find({ [role]: req.user._id, kind: { $ne: "block" } })
     .sort({ checkIn: 1, createdAt: -1 })
@@ -340,8 +340,8 @@ module.exports.transition = (action) => async (req, res) => {
 
   try {
     const timing = from === "pending"
-      ? { checkIn: { $gte: dateKey(now) }, createdAt: { $gt: new Date(+now - RESPONSE_WINDOW) } }
-      : { checkIn: { $gt: dateKey(now) } };
+      ? { checkIn: { $gte: todayKey(now) }, createdAt: { $gt: new Date(+now - RESPONSE_WINDOW) } }
+      : { checkIn: { $gt: todayKey(now) } };
     const updated = await Booking.findOneAndUpdate(
       { ...filter, ...timing, status: from },
       {
@@ -508,7 +508,7 @@ async function loadReceiptData(bookingId, userId, req) {
   const isHost = booking.host?._id
     ? booking.host._id.equals(userId)
     : String(booking.host) === String(userId);
-  const today = dateKey();
+  const today = todayKey();
   const dateFmt = new Intl.DateTimeFormat("en-IN", {
     day: "numeric",
     month: "short",
@@ -595,7 +595,7 @@ module.exports.verifyCheckIn = async (req, res) => {
     _id: bookingId,
     host: req.user._id,
     kind: { $ne: "block" },
-  }).select("+checkInCode listingTitle guest status checkOut checkedInAt");
+  }).select("+checkInCode listingTitle guest status checkIn checkOut checkedInAt");
 
   if (!booking) throw new ExpressError(404, "Booking not found");
   if (booking.status !== "confirmed") {
@@ -604,7 +604,11 @@ module.exports.verifyCheckIn = async (req, res) => {
   if (booking.checkedInAt) {
     return flashBack(req, res, path, "success", "This guest is already checked in.");
   }
-  if (booking.checkOut <= dateKey()) {
+  const today = todayKey();
+  if (booking.checkIn > today) {
+    return flashBack(req, res, path, "error", `Check-in verification opens on the check-in date (${booking.checkIn}).`);
+  }
+  if (booking.checkOut <= today) {
     return flashBack(req, res, path, "error", "This stay has already ended.");
   }
   if (!booking.checkInCode || !timingSafeEqualStr(booking.checkInCode, rawCode)) {
@@ -712,5 +716,5 @@ module.exports.verifyReceipt = async (req, res) => {
   });
 };
 
-module.exports.today = dateKey;
+module.exports.today = todayKey;
 module.exports.maxNights = MAX_NIGHTS;

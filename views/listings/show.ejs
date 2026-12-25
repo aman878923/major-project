@@ -510,7 +510,9 @@
                   method="post"
                   action="/listings/<%= listing._id %>/bookings"
                   data-booked-stays="<%= JSON.stringify(bookedStays) %>"
-                  data-max-nights="<%= maxNights %>"
+                  data-min-nights="<%= listing.minNights || 1 %>"
+                  data-max-nights="<%= listing.maxNights || maxNights %>"
+                  data-booking-mode="<%= listing.bookingMode || 'request' %>"
                 >
                   <% if (canRequestBooking) { %>
                     <input type="hidden" name="bookingToken" value="<%= bookingToken %>" />
@@ -743,7 +745,9 @@
     const estimateHelp = document.getElementById("estimateHelp");
     const bookingForm = document.getElementById("bookingRequestForm");
     const bookedStays = JSON.parse(bookingForm?.dataset.bookedStays || "[]");
-    const maxNights = Number(bookingForm?.dataset.maxNights);
+    const minNights = Number(bookingForm?.dataset.minNights) || 1;
+    const maxNights = Number(bookingForm?.dataset.maxNights) || 90;
+    const isInstantBooking = bookingForm?.dataset.bookingMode === "instant";
 
     if (checkinInput && checkoutInput) {
       const addDays = (value, days) => {
@@ -751,6 +755,9 @@
         date.setUTCDate(date.getUTCDate() + days);
         return date.toISOString().slice(0, 10);
       };
+      const defaultNights = Math.min(Math.max(minNights, 3), maxNights);
+      if (!checkinInput.value) checkinInput.value = addDays(checkinInput.min, 1);
+      if (!checkoutInput.value) checkoutInput.value = addDays(checkinInput.value, defaultNights);
       if (window.flatpickr) {
         const disabledRanges = bookedStays.map((s) => ({
           from: s.checkIn,
@@ -761,13 +768,14 @@
         window.flatpickr(checkinInput, {
           dateFormat: "Y-m-d",
           minDate: todayStr,
+          defaultDate: checkinInput.value,
           disable: disabledRanges,
           onChange: ([selected]) => {
             if (selected && outPicker) {
-              const nextDay = addDays(selected, 1);
-              outPicker.set("minDate", nextDay);
+              const nextMinOut = addDays(selected, minNights);
+              outPicker.set("minDate", addDays(selected, 1));
               if (checkoutInput.value && checkoutInput.value <= checkinInput.value) {
-                outPicker.setDate(nextDay, true);
+                outPicker.setDate(nextMinOut, true);
               }
             }
             checkinInput.dispatchEvent(new Event("change"));
@@ -776,12 +784,11 @@
         outPicker = window.flatpickr(checkoutInput, {
           dateFormat: "Y-m-d",
           minDate: addDays(checkinInput.value || todayStr, 1),
+          defaultDate: checkoutInput.value,
           disable: bookedStays.map((s) => ({ from: addDays(s.checkIn, 1), to: s.checkOut })),
           onChange: () => checkoutInput.dispatchEvent(new Event("change")),
         });
       }
-      if (!checkinInput.value) checkinInput.value = addDays(checkinInput.min, 1);
-      if (!checkoutInput.value) checkoutInput.value = addDays(checkinInput.value, 3);
 
       let quoteRequest;
       const quotedTotal = document.getElementById("quotedTotal");
@@ -793,16 +800,18 @@
         const d1 = new Date(checkinInput.value);
         const d2 = new Date(checkoutInput.value);
         const nights = (d2 - d1) / (1000 * 60 * 60 * 24);
-        const validDates = checkinInput.checkValidity() && checkoutInput.checkValidity() && nights > 0 && nights <= maxNights;
+        const validDates = checkinInput.checkValidity() && checkoutInput.checkValidity() && nights >= minNights && nights <= maxNights;
         const overlaps = validDates && bookedStays.some((stay) =>
           stay.checkIn < checkoutInput.value && stay.checkOut > checkinInput.value
         );
         const confirmation = overlaps
           ? "Some nights in this range are unavailable. Choose different dates."
-          : "Your stay is confirmed when the host accepts your request.";
+          : isInstantBooking
+            ? "Open dates confirm immediately upon submission."
+            : "Your stay is confirmed when the host accepts your request.";
         const help = validDates
           ? confirmation
-          : `Choose a current or future check-in and a stay of 1–${maxNights} nights.`;
+          : `Choose a current or future check-in and a stay of ${minNights}–${maxNights} nights.`;
         if (estimateHelp.textContent.trim() !== help) estimateHelp.textContent = help;
         calcNights.textContent = validDates ? nights : "—";
         for (const amount of [calcBasePrice, calcCleaningFee, calcGrandTotal]) amount.textContent = "—";

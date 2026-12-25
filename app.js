@@ -46,6 +46,9 @@ const MongoStore = require("connect-mongo");
 
 const dbUrl = process.env.ATLASPASSWORD || "mongodb://127.0.0.1:27017/wanderlust";
 const sessionSecret = process.env.SECRET || "thisshouldbeabettersecret";
+if (process.env.NODE_ENV === "production" && !process.env.SECRET) {
+  console.error("SECURITY WARNING: SECRET environment variable is not set in production! Sessions and receipt signatures are using an insecure default.");
+}
 
 async function expireStaleBookings() {
   const cutoff = new Date(Date.now() - RESPONSE_WINDOW);

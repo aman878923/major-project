@@ -124,24 +124,30 @@
                     <strong class="fs-5 text-brand tabular-nums" style="letter-spacing: 0.12em;"><%= booking.checkInCode %></strong>
                   </div>
                 <% } else if (hosting && booking.checkOut > today) { %>
-                  <form method="post" action="/hosting/bookings/<%= booking._id %>/verify-checkin" class="mt-2 p-2 rounded-3 border" style="background: var(--surface-muted);">
-                    <input type="hidden" name="bookingToken" value="<%= bookingToken %>" />
-                    <label for="pin-<%= booking._id %>" class="x-small text-muted text-uppercase fw-bold d-block mb-1">Verify guest check-in</label>
-                    <div class="input-group input-group-sm">
-                      <input
-                        id="pin-<%= booking._id %>"
-                        name="checkInCode"
-                        type="text"
-                        inputmode="numeric"
-                        pattern="[0-9]{6}"
-                        maxlength="6"
-                        class="form-control tabular-nums"
-                        placeholder="6-digit PIN"
-                        required
-                      />
-                      <button type="submit" class="btn btn-brand-primary">Verify</button>
-                    </div>
-                  </form>
+                  <% if (booking.checkIn <= today) { %>
+                    <form method="post" action="/hosting/bookings/<%= booking._id %>/verify-checkin" class="mt-2 p-2 rounded-3 border" style="background: var(--surface-muted);">
+                      <input type="hidden" name="bookingToken" value="<%= bookingToken %>" />
+                      <label for="pin-<%= booking._id %>" class="x-small text-muted text-uppercase fw-bold d-block mb-1">Verify guest check-in</label>
+                      <div class="input-group input-group-sm">
+                        <input
+                          id="pin-<%= booking._id %>"
+                          name="checkInCode"
+                          type="text"
+                          inputmode="numeric"
+                          pattern="[0-9]{6}"
+                          maxlength="6"
+                          class="form-control tabular-nums"
+                          placeholder="6-digit PIN"
+                          required
+                        />
+                        <button type="submit" class="btn btn-brand-primary">Verify</button>
+                      </div>
+                    </form>
+                  <% } else { %>
+                    <p class="x-small text-muted mt-2 mb-0">
+                      <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Check-in PIN verification opens on <strong><%= date.format(new Date(booking.checkIn)) %></strong>.
+                    </p>
+                  <% } %>
                 <% } %>
               <% } %>
               <% if (booking.arrivalWindow) { %>

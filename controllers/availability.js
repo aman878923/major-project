@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 const Booking = require("../models/booking");
 const Listing = require("../models/listing");
 const ExpressError = require("../utils/ExpressError");
-const { DAY, MAX_NIGHTS, dateKey, parseDate, stayNights } = require("../utils/bookingDates");
+const { DAY, MAX_NIGHTS, RESPONSE_WINDOW, dateKey, todayKey, parseDate, stayNights } = require("../utils/bookingDates");
 
 const calendarPath = "/hosting/availability";
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -26,7 +26,7 @@ module.exports.show = async (req, res) => {
     : listings.find((listing) => String(listing._id) === req.query.listing);
   if (req.query.listing !== undefined && !selected) throw new ExpressError(404, "Listing not found");
 
-  const today = dateKey();
+  const today = todayKey();
   const month = req.query.month ?? today.slice(0, 7);
   const start = typeof month === "string" ? parseDate(`${month}-01`) : NaN;
   if (!Number.isFinite(start) || month < "1900-01" || month > "9998-12") {
@@ -83,7 +83,19 @@ module.exports.block = async (req, res) => {
     if (err.code !== 11000) throw err;
     return redirect(req, res, `${path}&month=${checkIn.slice(0, 7)}`, "error", "These dates overlap a confirmed stay or an existing block.");
   }
-  return redirect(req, res, `${path}&month=${checkIn.slice(0, 7)}`, "success", "Dates blocked.");
+
+  const pendingOverlapCount = await Booking.countDocuments({
+    listing: listing._id,
+    kind: { $ne: "block" },
+    status: "pending",
+    checkIn: { $lt: checkOut },
+    checkOut: { $gt: checkIn },
+    createdAt: { $gt: new Date(Date.now() - RESPONSE_WINDOW) },
+  });
+  const blockMsg = pendingOverlapCount > 0
+    ? `Dates blocked. Note: ${pendingOverlapCount} overlapping pending ${pendingOverlapCount === 1 ? "request" : "requests"} cannot be accepted while blocked — review or decline ${pendingOverlapCount === 1 ? "it" : "them"} in Host Bookings.`
+    : "Dates blocked.";
+  return redirect(req, res, `${path}&month=${checkIn.slice(0, 7)}`, "success", blockMsg);
 };
 
 module.exports.unblock = async (req, res) => {
@@ -92,7 +104,7 @@ module.exports.unblock = async (req, res) => {
   if (!mongoose.isObjectIdOrHexString(blockId)) throw new ExpressError(404, "Calendar block not found");
   const block = await Booking.findOneAndDelete({
     _id: blockId, listing: listing._id, host: req.user._id, kind: "block", status: "confirmed",
-    checkOut: { $gt: dateKey() },
+    checkOut: { $gt: todayKey() },
   });
   if (!block) throw new ExpressError(404, "Calendar block not found");
   return redirect(req, res, `${calendarPath}?listing=${listing._id}`, "success", "Dates reopened.");
