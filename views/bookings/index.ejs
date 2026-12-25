@@ -238,7 +238,11 @@
               <% } %>
 
               <%
-                const hasReceipt = booking.status === "confirmed" || (booking.status === "cancelled" && booking.refundAmount != null);
+                const hasReceipt =
+                  booking.status === "confirmed"
+                  || booking.status === "completed"
+                  || (booking.status === "cancelled" && booking.refundAmount != null);
+                const canLeaveReview = !hosting && booking.status === "completed" && booking.listing && !booking.reviewed;
                 const actions = [];
                 if (booking.status === "pending" && hosting) {
                   actions.push(["accept", "Accept request", "btn-brand-primary"], ["decline", "Decline", "btn-brand-outline"]);
@@ -248,7 +252,7 @@
                   actions.push(["cancel", "Cancel stay", "btn-outline-danger"]);
                 }
               %>
-              <% if (actions.length || hasReceipt) { %>
+              <% if (actions.length || hasReceipt || canLeaveReview) { %>
                 <div class="d-flex flex-wrap align-items-center gap-2 mt-auto pt-3 border-top">
                   <% if (hasReceipt) { %>
                     <a href="/bookings/<%= booking._id %>/receipt" class="btn btn-sm btn-brand-outline">
@@ -258,8 +262,13 @@
                       <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>PDF
                     </a>
                   <% } %>
+                  <% if (canLeaveReview) { %>
+                    <a href="/listings/<%= booking.listing._id %>#reviewsSection" class="btn btn-sm btn-brand-primary ms-auto">
+                      <i class="bi bi-star me-1" aria-hidden="true"></i>Leave a review
+                    </a>
+                  <% } %>
                   <% if (actions.length) { %>
-                    <form method="post" class="d-flex flex-wrap gap-2 <%= hasReceipt ? 'ms-auto' : '' %>">
+                    <form method="post" class="d-flex flex-wrap gap-2 <%= (hasReceipt || canLeaveReview) ? 'ms-auto' : '' %>">
                       <input type="hidden" name="bookingToken" value="<%= bookingToken %>" />
                       <% for (const [action, label, style] of actions) { %>
                         <button type="submit" formaction="<%= basePath %>/<%= booking._id %>/<%= action %>" class="btn btn-sm <%= style %>"><%= label %></button>

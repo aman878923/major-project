@@ -1946,6 +1946,12 @@ a:hover {
   border-color: var(--success-border);
 }
 
+.status-pill-completed {
+  background: var(--info-bg);
+  color: var(--info-text);
+  border-color: var(--info-border);
+}
+
 .status-pill-declined {
   background: var(--danger-bg);
   color: var(--danger-text);

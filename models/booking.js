@@ -47,6 +47,7 @@ const bookingSchema = new Schema({
   checkInCode: { type: String, select: false },
   checkedInAt: { type: Date, default: null },
   checkedInBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+  completedAt: { type: Date, default: null },
   idempotencyKey: { type: String },
   statusHistory: [statusHistorySchema],
   messages: [messageSchema],
@@ -54,7 +55,7 @@ const bookingSchema = new Schema({
   bookedNights: { type: [String], required: true },
   status: {
     type: String,
-    enum: ["pending", "confirmed", "declined", "withdrawn", "cancelled", "expired"],
+    enum: ["pending", "confirmed", "completed", "declined", "withdrawn", "cancelled", "expired"],
     default: "pending",
     required: true,
   },

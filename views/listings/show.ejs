@@ -367,10 +367,12 @@
               </div>
             <% } %>
 
-            <% if (currUser && !preview) { %>
+            <% if (!preview && currUser && reviewEligibility === "eligible") { %>
               <div class="leave-review-box mb-4">
-                <h3 class="h6 fw-bold mb-3">
-                  <i class="bi bi-pencil-square text-brand me-2" aria-hidden="true"></i>Leave a Review
+                <h3 class="h6 fw-bold mb-3 d-flex align-items-center gap-2">
+                  <i class="bi bi-pencil-square text-brand" aria-hidden="true"></i>
+                  <span>Leave a Review</span>
+                  <span class="badge rounded-pill bg-success-subtle text-success-emphasis small fw-semibold">Verified stay</span>
                 </h3>
                 <form
                   action="/listings/<%= listing._id %>/reviews"
@@ -420,11 +422,21 @@
                   </button>
                 </form>
               </div>
-            <% } else if (!preview) { %>
+            <% } else if (!preview && currUser && reviewEligibility === "already_reviewed") { %>
+              <div class="soft-card mb-4 d-flex align-items-center gap-2 small" style="background: var(--surface-muted);">
+                <i class="bi bi-check-circle-fill text-brand fs-5" aria-hidden="true"></i>
+                <span>Thank you! You have already submitted a verified review for your completed stay here.</span>
+              </div>
+            <% } else if (!preview && currUser && reviewEligibility === "no_completed_stay") { %>
+              <div class="soft-card mb-4 d-flex align-items-center gap-2 small" style="background: var(--surface-muted);">
+                <i class="bi bi-shield-check text-brand fs-5" aria-hidden="true"></i>
+                <span>Reviews are restricted to guests who have completed a stay at this listing.</span>
+              </div>
+            <% } else if (!preview && !currUser) { %>
               <div class="soft-card mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3" style="background: var(--surface-muted);">
                 <div class="d-flex align-items-center gap-2 small">
                   <i class="bi bi-info-circle text-brand fs-5" aria-hidden="true"></i>
-                  <span>Have you stayed here? Log in to share your experience.</span>
+                  <span>Completed a stay here? Log in to leave a verified review.</span>
                 </div>
                 <a href="/login" class="btn btn-sm btn-brand-primary rounded-pill px-3">Log In</a>
               </div>
@@ -445,13 +457,20 @@
                           <% } %>
                         </span>
                         <div>
-                          <% if (review.author?.username) { %>
-                            <a href="/users/<%= encodeURIComponent(review.author.username) %>" class="reviewer-name fw-bold d-block text-reset text-decoration-none">
-                              <%= review.author.fullName || review.author.username %>
-                            </a>
-                          <% } else { %>
-                            <span class="reviewer-name fw-bold d-block">Guest</span>
-                          <% } %>
+                          <div class="d-flex flex-wrap align-items-center gap-2">
+                            <% if (review.author?.username) { %>
+                              <a href="/users/<%= encodeURIComponent(review.author.username) %>" class="reviewer-name fw-bold text-reset text-decoration-none">
+                                <%= review.author.fullName || review.author.username %>
+                              </a>
+                            <% } else { %>
+                              <span class="reviewer-name fw-bold">Guest</span>
+                            <% } %>
+                            <% if (review.verifiedStay) { %>
+                              <span class="badge rounded-pill bg-success-subtle text-success-emphasis" style="font-size: 0.7rem;">
+                                <i class="bi bi-patch-check-fill me-1" aria-hidden="true"></i>Verified stay
+                              </span>
+                            <% } %>
+                          </div>
                           <span class="review-date text-muted small">
                             <%= review.createdAt ? review.createdAt.toLocaleString("en-US", { dateStyle: "medium" }) : "Recently" %>
                           </span>

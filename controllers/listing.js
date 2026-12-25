@@ -385,6 +385,21 @@ const listingsController = {
       listing: listing._id, status: "confirmed", checkOut: { $gt: bookingToday },
     }).select("checkIn checkOut -_id").sort({ checkIn: 1 }).lean();
 
+    let reviewEligibility = "guest";
+    if (req.user) {
+      if (listing.owner && listing.owner._id.equals(req.user._id)) {
+        reviewEligibility = "owner";
+      } else {
+        const { findReviewableStay } = require("./reviewController");
+        const { stay, hasAnyCompletedStay } = await findReviewableStay(listing._id, req.user._id);
+        reviewEligibility = stay
+          ? "eligible"
+          : hasAnyCompletedStay
+            ? "already_reviewed"
+            : "no_completed_stay";
+      }
+    }
+
     res.render("listings/show.ejs", {
       listing,
       photos: getPhotos(listing),
@@ -406,6 +421,7 @@ const listingsController = {
       avgRating,
       reviewCount,
       ratingBreakdown,
+      reviewEligibility,
     });
   },
 

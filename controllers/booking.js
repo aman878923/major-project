@@ -89,6 +89,7 @@ module.exports.show = (hosting) => async (req, res) => {
   }
   const selectedListing = listings.has(req.query.listing) ? req.query.listing : "";
   const groups = { Pending: [], Upcoming: [], "In progress": [], History: [] };
+  const completedIds = [];
   for (const booking of bookings) {
     if (selectedListing && String(booking.listing?._id) !== selectedListing) continue;
     let group = "History";
@@ -100,11 +101,23 @@ module.exports.show = (hosting) => async (req, res) => {
         group = "Pending";
       }
     }
-    if (booking.status === "confirmed" && booking.checkOut > today) {
+    if (booking.status === "confirmed") {
       if (!booking.listing) booking.status = "cancelled";
+      else if (booking.checkOut <= today) booking.status = "completed";
       else group = booking.checkIn > today ? "Upcoming" : "In progress";
     }
+    if (booking.status === "completed" && !hosting) {
+      completedIds.push(booking._id);
+    }
     groups[group].push(booking);
+  }
+  if (completedIds.length) {
+    const Review = require("../models/review");
+    const existingReviews = await Review.find({ booking: { $in: completedIds } }).select("booking").lean();
+    const reviewedSet = new Set(existingReviews.map((r) => String(r.booking)));
+    for (const b of groups.History) {
+      if (b.status === "completed") b.reviewed = reviewedSet.has(String(b._id));
+    }
   }
   groups.History.reverse();
 
@@ -500,9 +513,12 @@ async function loadReceiptData(bookingId, userId, req) {
     throw new ExpressError(404, "Booking not found");
   }
 
-  const isEligible = booking.status === "confirmed" || (booking.status === "cancelled" && booking.refundAmount != null);
+  const isEligible =
+    booking.status === "confirmed"
+    || booking.status === "completed"
+    || (booking.status === "cancelled" && booking.refundAmount != null);
   if (!isEligible) {
-    throw new ExpressError(403, "Receipts are available only for confirmed or cancelled stays.");
+    throw new ExpressError(403, "Receipts are available only for confirmed, completed, or cancelled stays.");
   }
 
   const isHost = booking.host?._id
@@ -527,6 +543,7 @@ async function loadReceiptData(bookingId, userId, req) {
   };
   const statusLabels = {
     confirmed: "Confirmed",
+    completed: "Completed",
     cancelled: "Cancelled",
   };
   const locationLabel = [booking.listing?.location, booking.listing?.country].filter(Boolean).join(", ");

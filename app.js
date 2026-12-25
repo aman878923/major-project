@@ -37,7 +37,8 @@ const { initSocket } = require("./utils/socket.js");
 
 const Booking = require("./models/booking.js");
 const Conversation = require("./models/conversation.js");
-const { RESPONSE_WINDOW } = require("./utils/bookingDates.js");
+const Review = require("./models/review.js");
+const { RESPONSE_WINDOW, todayKey } = require("./utils/bookingDates.js");
 const { countUnreadNotifications } = require("./utils/bookingNotifications.js");
 const { countUnreadMessages } = require("./utils/conversations.js");
 const mongoose = require("mongoose");
@@ -65,6 +66,25 @@ async function expireStaleBookings() {
   );
 }
 
+async function completePastBookings() {
+  const today = todayKey();
+  const now = new Date();
+  await Booking.updateMany(
+    { kind: { $ne: "block" }, status: "confirmed", checkOut: { $lte: today } },
+    {
+      $set: { status: "completed", completedAt: now },
+      $push: {
+        notifications: { audience: "guest", message: "Your stay is complete! Leave a verified review on the listing page.", at: now },
+        statusHistory: { from: "confirmed", to: "completed", actorRole: "system", note: "Stay checkout date passed", at: now },
+      },
+    }
+  );
+}
+
+async function runBookingSweeps() {
+  await Promise.all([expireStaleBookings(), completePastBookings()]);
+}
+
 main()
   .then(() => console.log("Mongoose connected successfully"))
   .catch((err) => console.log("Mongoose connection error:", err));
@@ -74,10 +94,10 @@ async function main() {
     maxPoolSize: 10,
     serverSelectionTimeoutMS: 5000,
   });
-  await Promise.all([Booking.init(), Conversation.init()]);
-  await expireStaleBookings().catch(() => {});
+  await Promise.all([Booking.init(), Conversation.init(), Review.init()]);
+  await runBookingSweeps().catch(() => {});
   setInterval(() => {
-    expireStaleBookings().catch((err) => console.warn("Booking expiry sweep failed:", err.message));
+    runBookingSweeps().catch((err) => console.warn("Booking lifecycle sweep failed:", err.message));
   }, 15 * 60 * 1000).unref();
 }
 
